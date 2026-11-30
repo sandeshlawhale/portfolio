@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Hero from "@/components/hero/hero";
 import HeroAbout from "@/components/hero/hero-about";
 // import HeroStack from "@/components/hero/hero-stack";
@@ -7,6 +8,10 @@ import HeroExperience from "@/components/hero/hero-experience";
 import Footer from "@/components/footer/footer";
 import Fadeup from "@/components/ui/fadeup";
 // import HeroQuote from "@/components/hero/hero-quote";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const Home = () => {
   return (
