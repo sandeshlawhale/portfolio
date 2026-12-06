@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prototype · Sandesh Lawhale redesign</title>
+<!--
+  REDESIGN PROTOTYPE (static, not wired to Next.js yet).
+  Open this file in a browser. Real build would move each block into
+  src/components/* as React Server Components + small client islands.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ───────── Tokens ───────── */
+  :root {
+    --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+    --font-body: "Geist", system-ui, sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, monospace;
+    --ease-out: cubic-bezier(.16, 1, .3, 1);
+    --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+    --gutter: clamp(20px, 4vw, 56px);
+    --radius: 14px;
+  }
+  /* Night shift (default): AI products after hours */
+  [data-theme="night"] {
+    --bg: #0D0E11;       /* surface */
+    --surface: #16181C;  /* raised */
+    --ink: #EDEBE6;      /* content · 16.2:1 on bg */
+    --muted: #9A9CA3;    /* secondary · 7.0:1 on bg */
+    --line: #26282E;     /* hairlines */
+    --signal: #FF8A2B;   /* Nagpur orange · 8.2:1 on bg. Live status + primary action only */
+    --on-signal: #0D0E11;
+  }
+  /* Day shift: Linux admin at TCS */
+  [data-theme="day"] {
+    --bg: #F1F1EE;
+    --surface: #E6E5E0;
+    --ink: #121316;      /* 16.4:1 */
+    --muted: #55575D;    /* 6.4:1 */
+    --line: #D3D2CC;
+    --signal: #B83C06;   /* 5.0:1 */
+    --on-signal: #FFFFFF;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 17px/1.6 var(--font-body);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    transition: background-color .4s, color .4s;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: var(--signal); color: var(--on-signal); }
+  .mono { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; }
+  .muted { color: var(--muted); }
+  .wrap { padding-inline: var(--gutter); }
+  section, footer { scroll-margin-top: 72px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* grain: analog texture so the dark isn't flat */
+  body::after {
+    content: ""; position: fixed; inset: -50%; pointer-events: none; z-index: 90; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ───────── Boot loader ───────── */
+  #boot {
+    position: fixed; inset: 0; z-index: 100; background: var(--bg);
+    display: grid; grid-template-rows: 1fr auto; padding: var(--gutter);
+    transition: clip-path .9s var(--ease-in-out);
+    clip-path: inset(0 0 0 0);
+  }
+  #boot.done { clip-path: inset(0 0 100% 0); }
+  #boot .log { font-family: var(--font-mono); font-size: 13px; color: var(--muted); align-self: end; line-height: 1.9; }
+  #boot .log b { color: var(--ink); font-weight: 500; }
+  #boot .log .ok { color: var(--signal); }
+  #boot .count {
+    font-family: var(--font-display); font-weight: 800; font-variation-settings: "wdth" 75;
+    font-size: clamp(96px, 22vw, 320px); line-height: .8; letter-spacing: -.04em; text-align: right;
+  }
+  #boot .skip { position: absolute; top: var(--gutter); right: var(--gutter); }
+
+  /* ───────── Top bar ───────── */
+  .bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px var(--gutter);
+    mix-blend-mode: difference; color: #fff;
+  }
+  .bar .mark { font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+  .bar nav { display: flex; gap: 28px; }
+  .bar nav a { position: relative; padding: 10px 0; }
+  .bar nav a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 1px; background: currentColor;
+    transform: scaleX(0); transform-origin: right; transition: transform .45s var(--ease-out);
+  }
+  .bar nav a:hover::after { transform: scaleX(1); transform-origin: left; }
+  .bar .tools { display: flex; gap: 10px; align-items: center; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px;
+    transition: border-color .2s, background-color .2s;
+  }
+  .chip:hover { border-color: currentColor; }
+  .kbd { font-family: var(--font-mono); font-size: 11px; opacity: .7; }
+  @media (max-width: 760px) { .bar nav { display: none; } }
+
+  .progress { position: fixed; top: 0; left: 0; height: 2px; width: 100%; background: var(--signal); transform-origin: left; transform: scaleX(0); z-index: 60; }
+
+  /* ───────── Hero ───────── */
+  .hero { min-height: 100svh; display: grid; grid-template-rows: 1fr auto auto; padding-top: 96px; padding-bottom: 28px; position: relative; }
+  .hero .name {
+    align-self: end; margin: 0;
+    font-family: var(--font-display); font-weight: 800; font-variation-settings: "wdth" 75, "opsz" 96;
+    font-size: clamp(72px, 17.5vw, 330px); line-height: .8; letter-spacing: -.045em; text-transform: uppercase;
+  }
+  .hero .name .line { display: block; overflow: hidden; padding-bottom: .04em; }
+  .hero .name .line:last-child { text-align: right; }
+  .hero .name .ch { display: inline-block; transform: translateY(105%); transition: transform 1.1s var(--ease-out); }
+  .ready .hero .name .ch { transform: none; }
+  .hero .portrait {
+    position: absolute; left: var(--gutter); bottom: calc(28px + 92px);
+    width: clamp(90px, 13vw, 190px); aspect-ratio: 4/5; border-radius: 10px; overflow: hidden;
+    opacity: 0; transform: scale(.9) rotate(-4deg); transition: opacity .8s .9s, transform 1.2s .9s var(--ease-out);
+  }
+  .ready .hero .portrait { opacity: 1; transform: rotate(-4deg); }
+  .hero .portrait img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); transition: filter .5s, transform .8s var(--ease-out); cursor: pointer; }
+  .hero .portrait:hover img { filter: none; transform: scale(1.06); }
+  @media (max-width: 760px) { .hero .name { font-size: 23vw; } .hero .portrait { position: static; margin: 0 0 18px; } .hero { grid-template-rows: auto 1fr auto auto; } }
+
+  .hero .meta {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+    border-top: 1px solid var(--line); padding-top: 18px; margin-top: 28px;
+  }
+  .hero .meta > div { display: flex; flex-direction: column; gap: 4px; }
+  .hero .meta .v { font-size: 15px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 0 var(--signal); animation: ping 2.4s infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 60%, transparent); } 70%,100% { box-shadow: 0 0 0 10px transparent; } }
+  @media (max-width: 760px) { .hero .meta { grid-template-columns: 1fr 1fr; } }
+
+  /* ───────── Day / Night statement (signature) ───────── */
+  .shift { padding-block: clamp(96px, 16vw, 200px); display: grid; grid-template-columns: 1fr minmax(0, 7fr); gap: 24px; }
+  .shift p {
+    margin: 0; font-family: var(--font-display); font-weight: 500; font-variation-settings: "wdth" 90, "opsz" 72;
+    font-size: clamp(30px, 4.6vw, 72px); line-height: 1.04; letter-spacing: -.03em; text-wrap: balance;
+  }
+  .shift .s { color: var(--muted); transition: color .6s; opacity: .55; }
+  [data-theme="night"] .shift .s.night, [data-theme="day"] .shift .s.day { color: var(--ink); opacity: 1; }
+  .shift .s em { font-style: normal; color: var(--signal); }
+  .toggle {
+    margin-top: 40px; display: inline-flex; align-items: center; gap: 12px; min-height: 48px;
+    padding: 6px 18px 6px 6px; border: 1px solid var(--line); border-radius: 999px;
+  }
+  .toggle .knob { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--bg); }
+  @media (max-width: 760px) { .shift { grid-template-columns: 1fr; } }
+
+  /* ───────── Section heads ───────── */
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .head h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-variation-settings: "wdth" 80; font-size: clamp(40px, 6vw, 96px); line-height: .9; letter-spacing: -.04em; text-transform: uppercase; }
+
+  /* ───────── Work index ───────── */
+  .work { padding-bottom: clamp(80px, 12vw, 160px); }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 2fr) auto; gap: 24px; align-items: center;
+    padding: 26px 0; border-bottom: 1px solid var(--line); cursor: pointer; position: relative;
+    transition: color .3s, padding .5s var(--ease-out);
+  }
+  .row h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-variation-settings: "wdth" 85; font-size: clamp(26px, 3.4vw, 52px); letter-spacing: -.03em; line-height: 1; }
+  .row .desc { color: var(--muted); font-size: 15px; }
+  .row .arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; transition: background .3s, color .3s, transform .5s var(--ease-out); }
+  @media (hover: hover) {
+    .rows:hover .row { color: var(--muted); }
+    .rows .row:hover { color: var(--ink); padding-inline: 12px; }
+    .row:hover .arrow { background: var(--signal); color: var(--on-signal); border-color: transparent; transform: rotate(-45deg); }
+  }
+  .row .thumb { display: none; }
+  @media (max-width: 860px) {
+    .row { grid-template-columns: 1fr auto; }
+    .row .desc, .row .tag { display: none; }
+    .row .thumb { display: block; grid-column: 1 / -1; order: -1; border-radius: 10px; overflow: hidden; aspect-ratio: 16/10; }
+    .row .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  }
+  /* floating preview that follows the pointer (fine pointers only) */
+  .peek {
+    position: fixed; top: 0; left: 0; z-index: 40; pointer-events: none;
+    width: 380px; aspect-ratio: 16/10; border-radius: 12px; overflow: hidden;
+    transform: translate3d(-50%, -50%, 0) scale(.6); opacity: 0;
+    transition: opacity .35s;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45);
+  }
+  .peek.on { opacity: 1; }
+  .peek img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .3s; }
+  .peek img.on { opacity: 1; }
+  .peek .pill { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--signal); color: var(--on-signal); padding: 8px 14px; border-radius: 999px; }
+  @media (hover: none), (max-width: 860px) { .peek { display: none; } }
+
+  /* ───────── Experience log ───────── */
+  .exp { padding-bottom: clamp(80px, 12vw, 160px); }
+  .job { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) minmax(0, 3fr); gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--line); }
+  .job h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 600; font-variation-settings: "wdth" 90; font-size: 28px; letter-spacing: -.02em; }
+  .job ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+  .job .stack { display: flex; flex-wrap: wrap; gap: 6px; align-content: start; }
+  .tagx { font-family: var(--font-mono); font-size: 11.5px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+  @media (max-width: 860px) { .job { grid-template-columns: 1fr; gap: 8px; } }
+
+  /* ───────── About ───────── */
+  .about { padding-bottom: clamp(80px, 12vw, 160px); }
+  .about .grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(24px, 5vw, 80px); padding-top: 40px; }
+  .about figure { margin: 0; border-radius: var(--radius); overflow: hidden; aspect-ratio: 4/5; position: sticky; top: 90px; }
+  .about figure img { width: 100%; height: 100%; object-fit: cover; }
+  .about .lead { font-family: var(--font-display); font-weight: 500; font-variation-settings: "wdth" 92; font-size: clamp(26px, 2.8vw, 40px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 28px; text-wrap: pretty; }
+  .about p { color: var(--muted); max-width: 60ch; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 36px; border-top: 1px solid var(--line); }
+  .facts div { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .facts div:nth-child(odd) { padding-right: 16px; }
+  @media (max-width: 860px) { .about .grid { grid-template-columns: 1fr; } .about figure { position: static; max-width: 420px; } }
+
+  /* ───────── Lab ───────── */
+  .lab { padding-bottom: clamp(80px, 12vw, 160px); }
+  .cards { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; padding-top: 28px; }
+  .card {
+    grid-column: span 4; min-height: 240px; border-radius: var(--radius); background: var(--surface);
+    padding: 22px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
+    transition: transform .6s var(--ease-out);
+  }
+  .card:hover { transform: translateY(-4px); }
+  .card.wide { grid-column: span 8; }
+  .card h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -.02em; }
+  .card p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+  .term { font-family: var(--font-mono); font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .term .p { color: var(--signal); }
+  .lc { display: flex; gap: 28px; }
+  .lc b { display: block; font-family: var(--font-display); font-size: 48px; font-weight: 700; line-height: 1; color: var(--ink); letter-spacing: -.03em; }
+  @media (max-width: 860px) { .card, .card.wide { grid-column: 1 / -1; } }
+
+  /* ───────── Contact / footer ───────── */
+  .contact { padding-block: clamp(80px, 12vw, 160px) 28px; border-top: 1px solid var(--line); }
+  .contact .big {
+    font-family: var(--font-display); font-weight: 700; font-variation-settings: "wdth" 80;
+    font-size: clamp(52px, 10vw, 180px); line-height: .86; letter-spacing: -.045em; margin: 0 0 40px; text-transform: uppercase;
+  }
+  .contact .big span { color: var(--signal); }
+  .mail {
+    display: inline-flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 26px; border-radius: 999px;
+    background: var(--signal); color: var(--on-signal); font-size: clamp(16px, 1.6vw, 22px); font-weight: 500;
+    transition: transform .5s var(--ease-out);
+  }
+  .mail:hover { transform: scale(1.03); }
+  .foot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 96px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .foot a:hover { color: var(--signal); }
+  .foot .links { display: flex; flex-direction: column; gap: 2px; }
+  @media (max-width: 760px) { .foot { grid-template-columns: 1fr 1fr; } }
+
+  /* ───────── Case study overlay (prototype of /projects/[slug]) ───────── */
+  .case {
+    position: fixed; inset: 0; z-index: 70; background: var(--bg); overflow-y: auto;
+    clip-path: inset(100% 0 0 0); transition: clip-path .8s var(--ease-in-out); visibility: hidden;
+  }
+  .case.open { clip-path: inset(0 0 0 0); visibility: visible; }
+  .case .top { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 18px var(--gutter); background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(14px); z-index: 2; }
+  .case h1 { font-family: var(--font-display); font-weight: 800; font-variation-settings: "wdth" 75; font-size: clamp(56px, 11vw, 190px); line-height: .86; letter-spacing: -.035em; margin: 40px 0 28px; }
+  .case .cover { border-radius: var(--radius); overflow: hidden; aspect-ratio: 16/9; background: var(--surface); }
+  .case .cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .case .info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 22px 0; border-block: 1px solid var(--line); margin: 28px 0 64px; }
+  .case .story { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); gap: 24px; padding-bottom: 56px; }
+  .case .story p { margin: 0; font-size: 20px; line-height: 1.55; max-width: 62ch; }
+  .case .next { display: block; padding: 60px 0 80px; border-top: 1px solid var(--line); }
+  .case .next b { display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(40px, 7vw, 110px); letter-spacing: -.04em; line-height: .9; text-transform: uppercase; }
+  @media (max-width: 760px) { .case .info, .case .story { grid-template-columns: 1fr 1fr; } }
+
+  /* ───────── Command palette ───────── */
+  .cmdk { position: fixed; inset: 0; z-index: 80; display: none; place-items: start center; padding-top: 14vh; background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+  .cmdk.open { display: grid; }
+  .cmdk .box { width: min(560px, 92vw); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 40px 100px rgba(0,0,0,.5); }
+  .cmdk input { width: 100%; padding: 18px 20px; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: var(--ink); font: 400 17px var(--font-body); outline: none; }
+  .cmdk ul { list-style: none; margin: 0; padding: 8px; max-height: 320px; overflow: auto; }
+  .cmdk li { display: flex; justify-content: space-between; padding: 12px 14px; border-radius: 10px; cursor: pointer; }
+  .cmdk li[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 140%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 999px; z-index: 95; transition: transform .5s var(--ease-out); font-size: 15px; }
+  .toast.on { transform: translate(-50%, 0); }
+
+  /* reveal on scroll */
+  .rv { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease-out), transform 1.1s var(--ease-out); }
+  .rv.in { opacity: 1; transform: none; }
+
+  /* theme switch: circular reveal via View Transitions */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  .note { position: fixed; left: var(--gutter); top: 72px; z-index: 96; max-width: 270px; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    .hero .name .ch, .rv { transform: none !important; opacity: 1 !important; }
+    #boot { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Boot loader: first visit only, ~1.4s, skippable -->
+<div id="boot" aria-hidden="true">
+  <button class="skip mono muted" type="button">Skip ↵</button>
+  <div class="log" id="bootlog"></div>
+  <div class="count" id="bootcount">00</div>
+</div>
+
+<div class="progress" id="progress"></div>
+
+<header class="bar">
+  <a class="mark" href="#top" aria-label="Sandesh Lawhale, home">SL°</a>
+  <nav aria-label="Primary">
+    <a href="#work">Work</a><a href="#experience">Experience</a><a href="#about">About</a><a href="#lab">Lab</a><a href="#contact">Contact</a>
+  </nav>
+  <div class="tools">
+    <button class="chip" id="openCmd" type="button" aria-label="Open command menu">Menu <span class="kbd">⌘K</span></button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero wrap" aria-labelledby="hero-name">
+    <figure class="portrait" title="Click me 5 times…"><img src="../public/assets/me.jpg" alt="Portrait of Sandesh Lawhale" /></figure>
+    <h1 class="name" id="hero-name" aria-label="Sandesh Lawhale">
+      <span class="line" aria-hidden="true" data-split>Sandesh</span>
+      <span class="line" aria-hidden="true" data-split>Lawhale</span>
+    </h1>
+    <div class="meta mono">
+      <div><span class="muted">Role</span><span class="v">Full-stack developer</span></div>
+      <div><span class="muted">Focus</span><span class="v">AI · LLMs · Automation</span></div>
+      <div><span class="muted">Based in</span><span class="v">Nagpur, IN · 21.14° N</span></div>
+      <div><span class="muted">Local time</span><span class="v live" id="clock">--:--</span></div>
+    </div>
+  </section>
+
+  <!-- SIGNATURE: Day shift / Night shift -->
+  <section class="shift wrap" aria-label="What I do">
+    <span class="mono muted rv">(Now)</span>
+    <div>
+      <p class="rv"><span class="s day">By day I keep Linux servers healthy at <em>TCS</em>.</span>
+      <span class="s night">By night I build AI products with LangChain, Gemini and n8n, for people, not demos.</span></p>
+      <button class="toggle rv" id="themeBtn" type="button" aria-pressed="false">
+        <span class="knob" aria-hidden="true">☾</span>
+        <span class="mono" id="themeLabel">Switch to day shift</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- WORK -->
+  <section class="work wrap" id="work" aria-labelledby="work-h">
+    <div class="head rv"><h2 id="work-h">Selected work</h2><span class="mono muted">5 featured · from the CMS</span></div>
+    <ul class="rows" id="rows"></ul>
+    <div style="padding-top:28px" class="rv"><a class="chip" href="#work">All projects &amp; archive →</a></div>
+  </section>
+
+  <!-- EXPERIENCE -->
+  <section class="exp wrap" id="experience" aria-labelledby="exp-h">
+    <div class="head rv"><h2 id="exp-h">Experience</h2><span class="mono muted">2 roles</span></div>
+    <article class="job rv">
+      <div class="mono muted">Jul 2026 – Present<br />Hyderabad · On-site</div>
+      <div>
+        <h3>Linux Administrator <span class="muted">/ Tata Consultancy Services</span></h3>
+        <span class="mono live" style="font-size:11px">Current</span>
+        <ul><li>Manage users, groups, permissions and sudo access on RHEL servers</li><li>Monitor disk, memory and CPU; manage storage with LVM</li><li>Automate routine checks with Bash scripting</li></ul>
+      </div>
+      <div class="stack"><span class="tagx">RHEL</span><span class="tagx">Bash</span><span class="tagx">systemd</span><span class="tagx">LVM</span><span class="tagx">SSH</span></div>
+    </article>
+    <article class="job rv">
+      <div class="mono muted">Feb 2025 – Nov 2025<br />Internship</div>
+      <div>
+        <h3>Full Stack Developer Intern <span class="muted">/ TruScholar</span></h3>
+        <ul><li>Responsibilities pulled from the CMS, as today</li></ul>
+      </div>
+      <div class="stack"><span class="tagx">Next.js</span><span class="tagx">Node.js</span><span class="tagx">MongoDB</span></div>
+    </article>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about wrap" id="about" aria-labelledby="about-h">
+    <div class="head rv"><h2 id="about-h">About</h2><span class="mono muted">Off-screen too</span></div>
+    <div class="grid">
+      <figure class="rv"><img src="../public/assets/me-with-glasses.jpg" alt="Sandesh Lawhale wearing glasses" /></figure>
+      <div>
+        <p class="lead rv">I enjoy building software that solves real problems with thoughtful design and clean engineering.</p>
+        <p class="rv">Outside of programming you'll usually find me in the gym, sketching, watching anime, or experimenting with new AI tools. I'm always curious about how emerging technologies can make everyday software more useful.</p>
+        <div class="facts mono rv">
+          <div><span class="muted">Stack</span><br />Next.js, TypeScript, Node, MongoDB</div>
+          <div><span class="muted">AI</span><br />LangChain, Gemini, n8n</div>
+          <div><span class="muted">Ops</span><br />RHEL, Bash, systemd</div>
+          <div><span class="muted">Off-screen</span><br />Gym · Sketching · Anime · JDM</div>
+        </div>
+        <div style="margin-top:28px" class="rv"><a class="chip" href="#" id="resume">Resume / CV ↗</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAB -->
+  <section class="lab wrap" id="lab" aria-labelledby="lab-h">
+    <div class="head rv"><h2 id="lab-h">Lab</h2><span class="mono muted">Side quests</span></div>
+    <div class="cards">
+      <a class="card wide rv" href="https://sandeshlawhaleterminal.vercel.app" target="_blank" rel="noopener">
+        <div class="term"><span class="p">sandesh@portfolio:~$</span> whoami<br />full-stack developer<br /><span class="p">sandesh@portfolio:~$</span> ls ./projects<br />fithub  smartinvoice  interview-prep  walllist  trueno-wheels</div>
+        <div><h3>Terminal edition ↗</h3><p>The whole portfolio as a shell. Type <code>help</code>.</p></div>
+      </a>
+      <div class="card rv">
+        <div class="lc"><div><b id="lc1">—</b><span class="mono muted">Solved</span></div><div><b>—</b><span class="mono muted">Streak</span></div></div>
+        <div><h3>LeetCode</h3><p>Live stats from the existing LeetCode widget.</p></div>
+      </div>
+      <div class="card rv">
+        <span class="mono muted">New · suggested</span>
+        <div><h3>Sketchbook</h3><p>Scans of your drawings, so visitors see the hand behind the code.</p></div>
+      </div>
+      <div class="card rv">
+        <span class="mono muted">Hidden</span>
+        <div><h3>Among Us</h3><p>Click the portrait 5 times. Keep the easter egg, make it findable.</p></div>
+      </div>
+      <div class="card rv">
+        <span class="mono muted">New · suggested</span>
+        <div><h3>Notes</h3><p>Short write-ups on what you learn building with LLMs. Revives /blogs.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <footer class="contact wrap" id="contact">
+    <p class="big rv">Got an idea?<br />Let's <span>build</span> it.</p>
+    <button class="mail rv" id="copyMail" type="button">sandeshlawhale@gmail.com <span class="mono" style="font-size:11px;opacity:.8">Copy</span></button>
+    <div class="foot mono">
+      <div><span class="muted">Local time</span><br /><span class="live" id="clock2">--:--</span></div>
+      <div class="links"><span class="muted">Social</span><a href="https://github.com/sandeshlawhale" target="_blank" rel="noopener">GitHub ↗</a><a href="https://linkedin.com/in/lawhalesandesh" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://x.com/lawhale_sandesh" target="_blank" rel="noopener">X ↗</a></div>
+      <div class="links"><span class="muted">Site</span><a href="#work">Work</a><a href="#about">About</a><a href="#lab">Lab</a></div>
+      <div><span class="muted">© 2026</span><br />Built with Next.js<br /><a href="#top">Back to top ↑</a></div>
+    </div>
+  </footer>
+</main>
+
+<!-- floating project preview -->
+<div class="peek" id="peek" aria-hidden="true"><span class="pill mono">View case</span></div>
+
+<!-- case study overlay -->
+<div class="case" id="case" role="dialog" aria-modal="true" aria-labelledby="case-title">
+  <div class="top"><span class="mono muted" id="caseIdx"></span><button class="chip" id="closeCase" type="button">Close ✕</button></div>
+  <div class="wrap">
+    <h1 id="case-title"></h1>
+    <div class="cover"><img id="caseImg" alt="" /></div>
+    <div class="info mono" id="caseInfo"></div>
+    <div class="story"><span class="mono muted">The brief</span><p id="caseBrief"></p></div>
+    <div class="story"><span class="mono muted">What I built</span><p class="muted">Placeholder: architecture, key decisions, one hard problem and how you solved it. New CMS fields: challenge, approach, outcome, gallery.</p></div>
+    <div class="story"><span class="mono muted">Outcome</span><p class="muted">Placeholder: a number or a quote. Pull a testimonial from the existing /api/testimonials when one exists.</p></div>
+    <button class="next" id="nextCase" type="button" style="text-align:left;width:100%"><span class="mono muted">Next project</span><b id="nextName"></b></button>
+  </div>
+</div>
+
+<!-- command palette -->
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Command menu">
+  <div class="box">
+    <input id="cmdInput" placeholder="Jump to, copy email, switch shift…" autocomplete="off" />
+    <ul id="cmdList" role="listbox"></ul>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="note" onclick="this.remove()" title="Click to hide">Prototype only · static HTML on branch <b>redesign/awwwards</b>. Copy marked "placeholder" needs your words. <u>Hide</u></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+const CDN = 'https://res.cloudinary.com/dxl29dtzo/image/upload/';
+const projects = [
+  { name: 'FitHub Gym', tag: 'Client', desc: 'Gym website + admin panel for members, renewals and revenue', stack: ['Next.js','MongoDB','TypeScript','Tailwind'], img: CDN + 'v1796550571/a2gppi0ztl5rkxbodyan.png',
+    brief: 'A website and admin panel for The FitHub Gym in Narkhed, where visitors browse plans and timings and the owner manages members, renewals and revenue.' },
+  { name: 'SmartInvoiceAI', tag: 'Product', desc: 'AI invoicing with OCR extraction and payment tracking', stack: ['Next.js','Node.js','MongoDB','Gemini'], img: CDN + 'v1768299359/gxxxuntvcwd34ndfdyui.png',
+    brief: 'An AI-powered invoice management system that automates invoice creation, OCR-based data extraction and payment tracking. I now use it to invoice my own clients.' },
+  { name: 'Interview Prep', tag: 'Product', desc: 'Practise technical concepts through AI conversations', stack: ['Next.js','LangChain','Gemini'], img: CDN + 'v1768299605/bp1jovqcuaanazocrgny.png',
+    brief: 'An AI interview preparation platform that helps people practise technical concepts through interactive conversations instead of static notes.' },
+  { name: 'WallList', tag: 'In progress', desc: 'Your wallpaper becomes a live to-do list', stack: ['React Native','TypeScript'], img: CDN + 'v1768299627/paohx9vqkhmmgdyrimek.png',
+    brief: 'A React Native app that turns your phone wallpaper into a live to-do list, so your most important tasks are visible every time you unlock.' },
+  { name: 'Trueno Wheels', tag: 'Personal', desc: 'Hot Wheels store for JDM collectors', stack: ['React','Express','MongoDB'], img: CDN + 'v1768304899/p9lhspftazkfxvzquqvj.png',
+    brief: 'A MERN e-commerce platform for Hot Wheels collectors, inspired by Initial D and Japanese car culture: browsing, filtering, animation and blog content.' },
+];
+
+/* rows */
+const rows = $('#rows'), peek = $('#peek');
+projects.forEach((p, i) => {
+  const li = document.createElement('li');
+  li.className = 'row rv'; li.tabIndex = 0; li.setAttribute('role', 'button');
+  li.setAttribute('aria-label', `${p.name}: ${p.desc}. Open case study`);
+  li.innerHTML = `<div class="thumb"><img src="${p.img}" alt="" loading="lazy"></div>
+    <h3>${p.name}</h3><span class="desc">${p.desc}</span><span class="tag mono muted">${p.tag}</span>
+    <span class="arrow" aria-hidden="true">→</span>`;
+  li.addEventListener('click', () => openCase(i));
+  li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCase(i); } });
+  li.addEventListener('mouseenter', () => { peek.classList.add('on'); [...peek.querySelectorAll('img')].forEach((im, k) => im.classList.toggle('on', k === i)); });
+  li.addEventListener('mouseleave', () => peek.classList.remove('on'));
+  rows.appendChild(li);
+  const im = new Image(); im.src = p.img; im.alt = ''; peek.insertBefore(im, peek.querySelector('.pill'));
+});
+/* pointer-follow with easing */
+let mx = innerWidth / 2, my = innerHeight / 2, px = mx, py = my, sc = .6;
+addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; });
+(function loop() {
+  px += (mx - px) * .14; py += (my - py) * .14;
+  sc += ((peek.classList.contains('on') ? 1 : .6) - sc) * .12;
+  const r = Math.max(-8, Math.min(8, (mx - px) * .04));
+  peek.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%) rotate(${r}deg) scale(${sc})`;
+  requestAnimationFrame(loop);
+})();
+
+/* split hero letters */
+document.querySelectorAll('[data-split]').forEach((el, li) => {
+  el.innerHTML = [...el.textContent].map((c, i) => `<span class="ch" style="transition-delay:${(li * 7 + i) * 35}ms">${c}</span>`).join('');
+});
+
+/* clocks */
+const tick = () => {
+  const t = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date());
+  $('#clock').textContent = t + ' IST'; $('#clock2').textContent = t + ' IST';
+};
+tick(); setInterval(tick, 1000);
+
+/* boot */
+const boot = $('#boot'), lines = ['mounting /projects', 'loading langchain', 'warming up gemini', 'systemctl start portfolio'];
+function finishBoot() { boot.classList.add('done'); document.body.classList.add('ready'); store.set('booted', '1'); setTimeout(() => boot.remove(), 1000); }
+if (reduce || store.get('booted')) { boot.remove(); document.body.classList.add('ready'); }
+else {
+  let n = 0; const log = $('#bootlog'), cnt = $('#bootcount');
+  const iv = setInterval(() => {
+    n = Math.min(100, n + Math.ceil(Math.random() * 9));
+    cnt.textContent = String(n).padStart(2, '0');
+    const k = Math.floor(n / 26);
+    log.innerHTML = lines.slice(0, k + 1).map((l, j) => `<b>${l}</b> ${j < k ? '<span class="ok">[ ok ]</span>' : '…'}`).join('<br>');
+    if (n >= 100) { clearInterval(iv); setTimeout(finishBoot, 250); }
+  }, 45);
+  boot.querySelector('.skip').onclick = () => { clearInterval(iv); finishBoot(); };
+}
+
+/* reveal */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+/* progress */
+addEventListener('scroll', () => {
+  const h = document.documentElement; $('#progress').style.transform = `scaleX(${h.scrollTop / (h.scrollHeight - h.clientHeight)})`;
+}, { passive: true });
+
+/* day / night shift with circular reveal */
+const root = document.documentElement, btn = $('#themeBtn');
+function setTheme(t) {
+  root.dataset.theme = t;
+  btn.setAttribute('aria-pressed', t === 'day');
+  btn.querySelector('.knob').textContent = t === 'day' ? '☀' : '☾';
+  $('#themeLabel').textContent = t === 'day' ? 'Switch to night shift' : 'Switch to day shift';
+}
+function flip(e) {
+  const next = root.dataset.theme === 'night' ? 'day' : 'night';
+  if (!document.startViewTransition || reduce) return setTheme(next);
+  const x = e?.clientX ?? innerWidth / 2, y = e?.clientY ?? innerHeight / 2;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(() => setTheme(next)).ready.then(() => {
+    root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' });
+  });
+}
+btn.addEventListener('click', flip);
+
+/* case study */
+const cs = $('#case'); let cur = 0, lastFocus;
+function openCase(i) {
+  cur = i; const p = projects[i];
+  $('#caseIdx').textContent = `Case study · ${i + 1} of ${projects.length}`;
+  $('#case-title').textContent = p.name;
+  $('#caseImg').src = p.img; $('#caseImg').alt = `${p.name} screenshot`;
+  $('#caseBrief').textContent = p.brief;
+  $('#caseInfo').innerHTML = `<div><span class="muted">Type</span><br>${p.tag}</div><div><span class="muted">Role</span><br>Design + full-stack</div><div><span class="muted">Stack</span><br>${p.stack.join(', ')}</div><div><span class="muted">Links</span><br>Live ↗ · Code ↗</div>`;
+  $('#nextName').textContent = projects[(i + 1) % projects.length].name + ' →';
+  lastFocus = document.activeElement; cs.classList.add('open'); cs.scrollTop = 0; document.body.style.overflow = 'hidden';
+  setTimeout(() => $('#closeCase').focus(), 50);
+}
+function closeCase() { cs.classList.remove('open'); document.body.style.overflow = ''; lastFocus?.focus(); }
+$('#closeCase').onclick = closeCase;
+$('#nextCase').onclick = () => openCase((cur + 1) % projects.length);
+
+/* toast + copy */
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+function copyMail() { navigator.clipboard?.writeText('sandeshlawhale@gmail.com'); toast('Email copied'); }
+$('#copyMail').onclick = copyMail;
+$('#resume').onclick = e => { e.preventDefault(); toast('Opens the active resume from /api/resumes/active'); };
+
+/* easter egg hook */
+let clicks = 0; $('.hero .portrait').onclick = () => { if (++clicks === 5) { toast('ඞ  Among Us mode unlocked (existing easter egg)'); clicks = 0; } };
+
+/* command palette */
+const cmdk = $('#cmdk'), input = $('#cmdInput'), list = $('#cmdList');
+const cmds = [
+  ['Go to Work', 'G W', () => location.hash = '#work'],
+  ['Go to Experience', 'G E', () => location.hash = '#experience'],
+  ['Go to About', 'G A', () => location.hash = '#about'],
+  ['Go to Lab', 'G L', () => location.hash = '#lab'],
+  ['Contact', 'G C', () => location.hash = '#contact'],
+  ['Copy email', 'C', copyMail],
+  ['Switch shift (theme)', 'T', () => flip()],
+  ...projects.map((p, i) => [`Open ${p.name}`, 'Case', () => openCase(i)]),
+];
+let sel = 0, shown = cmds;
+function render() {
+  const q = input.value.toLowerCase(); shown = cmds.filter(c => c[0].toLowerCase().includes(q)); sel = Math.min(sel, Math.max(0, shown.length - 1));
+  list.innerHTML = shown.map((c, i) => `<li role="option" aria-selected="${i === sel}" data-i="${i}"><span>${c[0]}</span><span class="kbd">${c[1]}</span></li>`).join('');
+}
+function openCmd() { cmdk.classList.add('open'); input.value = ''; sel = 0; render(); input.focus(); }
+function closeCmd() { cmdk.classList.remove('open'); }
+function run(i) { const c = shown[i]; if (!c) return; closeCmd(); c[2](); }
+$('#openCmd').onclick = openCmd;
+input.oninput = () => { sel = 0; render(); };
+list.onclick = e => { const li = e.target.closest('li'); if (li) run(+li.dataset.i); };
+cmdk.onclick = e => { if (e.target === cmdk) closeCmd(); };
+addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdk.classList.contains('open') ? closeCmd() : openCmd(); return; }
+  if (e.key === 'Escape') { if (cmdk.classList.contains('open')) closeCmd(); else if (cs.classList.contains('open')) closeCase(); }
+  if (!cmdk.classList.contains('open')) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % shown.length; render(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + shown.length) % shown.length; render(); }
+  if (e.key === 'Enter') { e.preventDefault(); run(sel); }
+});
+</script>
+</body>
+</html>
