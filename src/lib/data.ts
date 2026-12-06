@@ -123,3 +123,16 @@ export async function getTestimonials(limit = 3): Promise<Testimonial[]> {
     return [];
   }
 }
+
+/** Just what a project list row needs, so full descriptions aren't shipped to the browser. */
+export type ProjectSummary = Pick<Project, "_id" | "name" | "slug" | "image" | "shortDescription" | "category" | "quickInfo">;
+
+export const toSummary = (p: Project): ProjectSummary => ({
+  _id: p._id,
+  name: p.name,
+  slug: p.slug,
+  image: p.image,
+  shortDescription: p.shortDescription,
+  category: p.category,
+  quickInfo: { status: p.quickInfo?.status },
+});

@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import type { Project } from "@/types";
+import type { ProjectSummary } from "@/lib/data";
 import { trackEvent, getDeviceType } from "@/utils/api/analytics";
 import Fadeup from "@/components/ui/fadeup";
 import SectionHead from "./section-head";
 import { projectSlug } from "@/utils/slug";
 
-const imageOf = (p: Project) => (typeof p.image === "string" ? p.image : "");
-const tagOf = (p: Project) => p.category || p.quickInfo?.status || "Project";
+const imageOf = (p: ProjectSummary) => (typeof p.image === "string" ? p.image : "");
+const tagOf = (p: ProjectSummary) => p.category || p.quickInfo?.status || "Project";
 
 /**
  * Projects as a big index list. On devices with a fine pointer, hovering a row shows
@@ -24,7 +24,7 @@ export default function WorkIndex({
   showAllLink = true,
   headingLevel = "h2",
 }: {
-  projects: Project[];
+  projects: ProjectSummary[];
   title?: string;
   meta?: string;
   showAllLink?: boolean;
@@ -33,29 +33,26 @@ export default function WorkIndex({
   const peekRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const target = useRef({ x: 0, y: 0 });
+  const pos = useRef<{ x: number; y: number } | null>(null);
+  const active = hovered !== null;
 
-  // Ease the preview towards the pointer each frame
+  // Ease the preview towards the pointer each frame, only while a row is hovered
   useEffect(() => {
-    const fine = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    ).matches;
-    if (!fine) return;
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const k = reduce ? 1 : 0.14;
-    const pos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    if (!active || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const k = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0.14;
+    // First hover: start under the pointer; later hovers glide from where the preview last was
+    const p = (pos.current ??= { ...target.current });
     let raf = 0;
 
     const onMove = (e: PointerEvent) => {
       target.current = { x: e.clientX, y: e.clientY };
     };
     const loop = () => {
-      pos.x += (target.current.x - pos.x) * k;
-      pos.y += (target.current.y - pos.y) * k;
-      const tilt = Math.max(-8, Math.min(8, (target.current.x - pos.x) * 0.04));
+      p.x += (target.current.x - p.x) * k;
+      p.y += (target.current.y - p.y) * k;
+      const tilt = Math.max(-8, Math.min(8, (target.current.x - p.x) * 0.04));
       if (peekRef.current) {
-        peekRef.current.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -50%) rotate(${tilt}deg)`;
+        peekRef.current.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%) rotate(${tilt}deg)`;
       }
       raf = requestAnimationFrame(loop);
     };
@@ -65,7 +62,10 @@ export default function WorkIndex({
       window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [active]);
+
+  // Rows sit one level below the section heading
+  const RowHeading = headingLevel === "h1" ? "h2" : "h3";
 
   if (projects.length === 0) return null;
 
@@ -88,7 +88,10 @@ export default function WorkIndex({
             <Fadeup delay={i * 0.06}>
               <Link
                 href={`/projects/${projectSlug(p)}`}
-                onMouseEnter={() => setHovered(i)}
+                onMouseEnter={(e) => {
+                  target.current = { x: e.clientX, y: e.clientY };
+                  setHovered(i);
+                }}
                 onFocus={() => setHovered(null)}
                 onClick={() =>
                   trackEvent({
@@ -112,12 +115,12 @@ export default function WorkIndex({
                     />
                   </span>
                 )}
-                <h3
+                <RowHeading
                   className="font-display text-[clamp(26px,3.4vw,52px)] font-semibold leading-none tracking-[-0.03em]"
                   style={{ fontVariationSettings: '"wdth" 85' }}
                 >
                   {p.name}
-                </h3>
+                </RowHeading>
                 <span className="hidden text-[15px] leading-snug text-mutedText md:line-clamp-2">
                   {p.shortDescription}
                 </span>

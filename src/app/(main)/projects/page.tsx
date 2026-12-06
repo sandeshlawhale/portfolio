@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 
-import { getPublishedProjects } from "@/lib/data";
+import { getPublishedProjects, toSummary } from "@/lib/data";
 import { projectSlug } from "@/utils/slug";
 import WorkIndex from "@/components/home/work-index";
 import Footer from "@/components/footer/footer";
@@ -32,7 +32,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
       <div className="w-full pt-[clamp(24px,5vw,64px)]">
         {projects.length > 0 ? (
           <WorkIndex
-            projects={projects}
+            projects={projects.map(toSummary)}
             title="All work"
             meta={`${projects.length} ${projects.length === 1 ? "project" : "projects"}`}
             showAllLink={false}

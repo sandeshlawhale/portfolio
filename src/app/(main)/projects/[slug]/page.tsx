@@ -27,7 +27,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const cs = await getCaseStudy(slug);
-  if (!cs) return { title: "Project not found" };
+  if (!cs) notFound(); // the root not-found page supplies the title
 
   const { project } = cs;
   const description = project.shortDescription || `${project.name}, a project by Sandesh Lawhale.`;
@@ -83,7 +83,12 @@ export default async function CaseStudyPage({ params }: Props) {
     <>
       <PageReady />
       <article className="w-full">
-        <CaseHero project={project} index={index} total={total} />
+        {/* Only what the animated header needs is sent to the browser */}
+        <CaseHero
+          project={{ name: project.name, shortDescription: project.shortDescription, image: project.image }}
+          index={index}
+          total={total}
+        />
 
         <div className="px-gutter w-full">
           {/* Facts, stack and links */}

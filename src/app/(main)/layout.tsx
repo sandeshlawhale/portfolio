@@ -1,4 +1,5 @@
 import TopBar from "@/components/navbar/top-bar";
+import SmoothScroll from "@/components/scroll/smooth-scroll";
 
 export default function MainLayout({
   children,
@@ -13,6 +14,7 @@ export default function MainLayout({
       >
         Skip to content
       </a>
+      <SmoothScroll />
       <TopBar />
       <main id="content" className="flex w-full flex-col items-center pt-16">
         {children}

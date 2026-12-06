@@ -7,7 +7,6 @@ import { MyData } from "@/constants/data";
 import { SKILLS } from "@/constants/skills";
 import Fadeup from "@/components/ui/fadeup";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import HeroLeetCode from "@/components/hero/hero-leetcode";
 import SectionHead from "./section-head";
 
 const FACTS: [string, string][] = [
@@ -80,6 +79,7 @@ export default function AboutSection() {
                         <TooltipTrigger asChild>
                           <span
                             tabIndex={0}
+                            role="img"
                             aria-label={key}
                             className="grid size-10 place-items-center rounded-lg border border-line bg-surface p-2"
                           >
@@ -96,8 +96,6 @@ export default function AboutSection() {
               </ul>
             </div>
           </Fadeup>
-
-          <HeroLeetCode />
 
           <Fadeup delay={0.25}>
             <Link

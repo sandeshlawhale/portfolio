@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono, Bebas_Neue } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 import { AppContextProvider } from "@/context/AppContext";
-import CommandPalette from "@/components/command-palette/command-palette";
-import AmongUsEasterEgg from "@/components/easter-egg/amoung-us";
+import LazyGlobals from "@/components/lazy-globals";
 import { Toaster } from "@/components/ui/sonner";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
-import PageLoader from "@/components/ui/PageLoader";
+import BootLoader from "@/components/boot/boot-loader";
 import ThemeProvider from "@/components/theme/theme-provider";
+import MotionProvider from "@/components/motion/motion-provider";
 
 // Display face: variable width + optical size for the big condensed headings
 const bricolage = Bricolage_Grotesque({
@@ -30,13 +30,8 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-// Only the current page loader uses Bebas Neue. It goes when the loader is replaced in Phase 4.
-const bebasNeue = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-bebas-neue",
-  display: "swap",
-});
+// Runs before paint: skip the boot loader after the first page of a session, or when reduced motion is on
+const bootScript = `try{if(sessionStorage.getItem("booted")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.booted="1"}catch(e){}`;
 
 const SITE_URL = "https://sandeshlawhale.vercel.app";
 const SITE_NAME = "Sandesh Lawhale";
@@ -102,22 +97,26 @@ export default function RootLayout({
       lang="en"
       data-theme="night"
       suppressHydrationWarning
-      className={`${bricolage.variable} ${geist.variable} ${geistMono.variable} ${bebasNeue.variable} scrollbar`}
+      className={`${bricolage.variable} ${geist.variable} ${geistMono.variable} scrollbar`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+      </head>
       <body className="relative antialiased bg-bg text-primaryText">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <ThemeProvider>
-          <AppContextProvider>
-            <PageLoader />
-            <AnalyticsTracker />
-            <AmongUsEasterEgg />
-            {children}
-            <CommandPalette />
-            <Toaster />
-          </AppContextProvider>
+          <MotionProvider>
+            <AppContextProvider>
+              <BootLoader />
+              <AnalyticsTracker />
+              {children}
+              <LazyGlobals />
+              <Toaster />
+            </AppContextProvider>
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

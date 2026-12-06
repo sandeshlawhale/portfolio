@@ -43,10 +43,9 @@ const TopBar = () => {
     <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 px-[clamp(20px,4vw,56px)] py-3 text-white mix-blend-difference">
       <Link
         href="/"
-        aria-label="Sandesh Lawhale, home"
         className="font-display text-xl font-extrabold tracking-tight py-2"
       >
-        SL°
+        SL°<span className="sr-only"> Sandesh Lawhale, home</span>
       </Link>
 
       <nav aria-label="Primary" className="hidden md:block">

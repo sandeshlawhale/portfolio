@@ -13,7 +13,15 @@ const EASE = [0.16, 1, 0.3, 1] as const;
  * Case study opening: giant title whose words rise into place, the one-line summary,
  * then the cover image revealed by a clip-path wipe. Waits for the page loader on a fresh visit.
  */
-export default function CaseHero({ project, index, total }: { project: Project; index: number; total: number }) {
+export default function CaseHero({
+  project,
+  index,
+  total,
+}: {
+  project: Pick<Project, "name" | "shortDescription" | "image">;
+  index: number;
+  total: number;
+}) {
   const { isPageLoading } = useAppContext();
   const reduce = useReducedMotion();
   const show = !isPageLoading || !!reduce;
