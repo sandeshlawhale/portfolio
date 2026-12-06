@@ -108,6 +108,48 @@
   mix-blend-mode: normal;
 }
 
+/* page gutter used by every full-bleed section */
+@utility px-gutter {
+  padding-inline: clamp(20px, 4vw, 56px);
+}
+
+/* small uppercase mono labels: dates, meta, eyebrows */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* film grain so the flat colours have some texture */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* pulsing dot for live status (current job, local time) */
+@keyframes live-ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 60%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 8px transparent; }
+}
+@utility live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--signal);
+  animation: live-ping 2.4s infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @layer utilities {
   /* condensed display type for big headings */
   .font-display-condensed {
