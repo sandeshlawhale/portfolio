@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Project from "@/models/Project";
-import cloudinary from "@/lib/cloudinary";
+import { uploadImage, uploadImages } from "@/utils/backend/upload";
+import { slugify } from "@/utils/slug";
 import { verifyAdmin, createErrorResponse } from "@/utils/backend/auth";
 
 type RouteParams = { params: Promise<{ projectId: string }> };
@@ -53,14 +54,21 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
         const quickInfo: Record<string, unknown> = {};
         const links: Record<string, unknown> = {};
 
+        // Plain-text fields: kept as sent (JSON.parse would turn "2024" into a number)
+        const TEXT_KEYS = ["name", "slug", "shortDescription", "category", "challenge", "approach", "outcome", "testimonial"];
+
         formData.forEach((value, key) => {
-            if (key === "image") return;
+            if (key === "image" || key === "galleryFiles") return;
 
             let parsedValue: unknown;
-            try {
-                parsedValue = JSON.parse(value as string);
-            } catch {
+            if (TEXT_KEYS.includes(key)) {
                 parsedValue = value;
+            } else {
+                try {
+                    parsedValue = JSON.parse(value as string);
+                } catch {
+                    parsedValue = value;
+                }
             }
 
             if (key === "techStack" || key === "techstack") {
@@ -101,6 +109,26 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
             }
         });
 
+        if ("slug" in updateData || "name" in updateData) {
+            const existing = await Project.findById(projectId).select("name");
+            const source = (updateData.slug as string) || (updateData.name as string) || existing?.name || "";
+            const slug = slugify(source);
+            updateData.slug = slug;
+            if (await Project.exists({ slug, _id: { $ne: projectId } })) {
+                return NextResponse.json(
+                    { success: false, message: `Another project already uses the URL slug "${slug}"` },
+                    { status: 409 }
+                );
+            }
+        }
+        if ("testimonial" in updateData && !updateData.testimonial) {
+            updateData.testimonial = null;
+        }
+        const newGallery = await uploadImages(formData, "galleryFiles");
+        if (newGallery.length > 0) {
+            updateData.gallery = [...((updateData.gallery as string[]) || []), ...newGallery];
+        }
+
         if (techStack !== null) {
             updateData.techStack = techStack;
         }
@@ -115,20 +143,8 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
             updateData.links = { ...(existing?.links || {}), ...links };
         }
 
-        if (file) {
-            const arrayBuffer = await file.arrayBuffer();
-            const buffer = Buffer.from(arrayBuffer);
-
-            const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
-                cloudinary.uploader.upload_stream(
-                    { resource_type: "image" },
-                    (error, result) => {
-                        if (error) reject(error);
-                        else resolve(result as { secure_url: string });
-                    }
-                ).end(buffer);
-            });
-            updateData.image = result.secure_url;
+        if (file && file.size > 0) {
+            updateData.image = await uploadImage(file);
         }
 
         const updatedProject = await Project.findByIdAndUpdate(projectId, updateData, {

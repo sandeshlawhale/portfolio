@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Project from "@/models/Project";
-import cloudinary from "@/lib/cloudinary";
+import { uploadImage, uploadImages } from "@/utils/backend/upload";
+import { slugify } from "@/utils/slug";
 import { verifyAdmin, createErrorResponse } from "@/utils/backend/auth";
 
 export async function GET(req: NextRequest) {
@@ -96,28 +97,28 @@ export async function POST(req: NextRequest) {
             };
         }
 
-        let imageUrl = "";
-        if (file) {
-            const arrayBuffer = await file.arrayBuffer();
-            const buffer = Buffer.from(arrayBuffer);
+        const imageUrl = file && file.size > 0 ? await uploadImage(file) : "";
 
-            const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
-                cloudinary.uploader.upload_stream(
-                    { resource_type: "image" },
-                    (error, result) => {
-                        if (error) reject(error);
-                        else resolve(result as { secure_url: string });
-                    }
-                ).end(buffer);
-            });
-            imageUrl = result.secure_url;
-        }
+        // Case study
+        const text = (key: string) => ((formData.get(key) as string) || "").trim();
+        const galleryStr = formData.get("gallery") as string;
+        const gallery = [...(galleryStr ? JSON.parse(galleryStr) : []), ...(await uploadImages(formData, "galleryFiles"))];
+        const testimonial = text("testimonial") || null;
 
         const draft = draftStr === "true";
         const featured = featuredStr === "true";
 
+        const slug = slugify(text("slug") || name);
+        if (await Project.exists({ slug })) {
+            return NextResponse.json(
+                { success: false, message: `Another project already uses the URL slug "${slug}"` },
+                { status: 409 }
+            );
+        }
+
         const data = {
             name,
+            slug,
             image: imageUrl,
             shortDescription,
             description,
@@ -127,6 +128,11 @@ export async function POST(req: NextRequest) {
             category,
             quickInfo,
             links,
+            challenge: text("challenge"),
+            approach: text("approach"),
+            outcome: text("outcome"),
+            gallery,
+            testimonial,
         };
 
         const project = await Project.create(data);

@@ -33,6 +33,12 @@ export interface Project {
   category?: string;
   quickInfo: QuickInfo;
   links: Links;
+  // Case study (rich text HTML)
+  challenge?: string;
+  approach?: string;
+  outcome?: string;
+  gallery?: string[];
+  testimonial?: string | null; // Testimonial _id
   createdAt?: string;
   updatedAt?: string;
 }
@@ -75,4 +81,15 @@ export interface Work {
   };
   technologies: string[];
   responsibilities: string[];
+}
+
+export interface Testimonial {
+  _id: string;
+  name: string;
+  message: string;
+  company?: string;
+  role?: string;
+  linkedinUrl?: string;
+  image?: string;
+  isFeatured?: boolean;
 }

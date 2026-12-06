@@ -31,6 +31,12 @@ export interface IProject extends Document {
     category?: string;
     quickInfo: IQuickInfo;
     links: ILinks;
+    // Case study (rich text HTML), all optional
+    challenge?: string;
+    approach?: string;
+    outcome?: string;
+    gallery: string[];
+    testimonial?: mongoose.Types.ObjectId | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -93,6 +99,11 @@ const ProjectSchema: Schema = new Schema(
                 }
             ],
         },
+        challenge: { type: String, default: "" },
+        approach: { type: String, default: "" },
+        outcome: { type: String, default: "" },
+        gallery: { type: [String], default: [] },
+        testimonial: { type: Schema.Types.ObjectId, ref: "Testimonial", default: null },
     },
     { timestamps: true }
 );

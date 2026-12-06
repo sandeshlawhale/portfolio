@@ -364,3 +364,26 @@ body::after {
 .tiptap-rendered-content a:hover {
   color: var(--ink);
 }
+/* Case study prose: headings in the display face, sized for long-form reading */
+.case-prose :is(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.case-prose h1,
+.case-prose h2 {
+  font-size: clamp(24px, 2.2vw, 32px);
+  margin-top: 2.5rem;
+}
+.case-prose h3,
+.case-prose h4 {
+  font-size: clamp(19px, 1.6vw, 22px);
+  margin-top: 2rem;
+}
+.case-prose > :first-child {
+  margin-top: 0;
+}
+.case-prose strong {
+  color: var(--ink);
+}

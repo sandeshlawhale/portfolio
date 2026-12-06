@@ -11,9 +11,6 @@ interface AppContextType {
   isOpen: boolean;
   openPalette: () => void;
   closePalette: () => void;
-  isWorkSidebarOpen: boolean;
-  openWorkSidebar: () => void;
-  closeWorkSidebar: () => void;
   resetAmongUsCount: () => void;
   amongUsCount: number;
   setAmongUsCount: Dispatch<SetStateAction<number>>;
@@ -30,9 +27,6 @@ const defaultContext: AppContextType = {
   isOpen: false,
   openPalette: () => true,
   closePalette: () => false,
-  isWorkSidebarOpen: false,
-  openWorkSidebar: () => true,
-  closeWorkSidebar: () => false,
   resetAmongUsCount: () => { },
   amongUsCount: 0,
   setAmongUsCount: () => { },
@@ -54,12 +48,6 @@ export const AppContextProvider = ({
 }) => {
   // states for command pallatte
   const [isOpen, setIsOpen] = useState(false);
-
-  const [isWorkSidebarOpen, setIsWorkSidebarOpen] = useState(true);
-
-  // work sidebar options
-  const openWorkSidebar = () => setIsWorkSidebarOpen(!isWorkSidebarOpen);
-  const closeWorkSidebar = () => setIsWorkSidebarOpen(false);
 
   // function to set amoung us
   const [amongUsCount, setAmongUsCount] = useState(0);
@@ -90,9 +78,6 @@ export const AppContextProvider = ({
     isOpen,
     openPalette,
     closePalette,
-    isWorkSidebarOpen,
-    openWorkSidebar,
-    closeWorkSidebar,
     amongUsCount,
     setAmongUsCount,
     increaseAmongUsCount,

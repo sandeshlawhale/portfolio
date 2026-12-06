@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { Loader2, Upload, X, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createProject, updateProject } from "@/utils/api/projects";
 import RichTextEditor from "./rich-text-editor";
-import { Project, OtherLink } from "@/types";
+import { Project, OtherLink, Testimonial } from "@/types";
+import { getAllTestimonialsAdmin } from "@/utils/api/testimonials";
+import { slugify } from "@/utils/slug";
 
 interface ProjectFormProps {
     initialData?: Project;
@@ -53,6 +55,29 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
         typeof initialData?.image === "string" ? initialData.image : null
     );
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Case study
+    const [slug, setSlug] = useState(initialData?.slug || "");
+    const [challenge, setChallenge] = useState(initialData?.challenge || "");
+    const [approach, setApproach] = useState(initialData?.approach || "");
+    const [outcome, setOutcome] = useState(initialData?.outcome || "");
+    const [gallery, setGallery] = useState<string[]>(initialData?.gallery || []);
+    const [galleryFiles, setGalleryFiles] = useState<{ file: File; preview: string }[]>([]);
+    const galleryInputRef = useRef<HTMLInputElement>(null);
+    const [testimonialId, setTestimonialId] = useState(initialData?.testimonial || "");
+    const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+
+    useEffect(() => {
+        getAllTestimonialsAdmin()
+            .then((res) => setTestimonials(res.result || []))
+            .catch(() => setTestimonials([]));
+    }, []);
+
+    const handleGalleryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+        setGalleryFiles((prev) => [...prev, ...files.map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+        if (galleryInputRef.current) galleryInputRef.current.value = "";
+    };
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -135,6 +160,15 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
                 formData.append("image", imageFile);
             }
 
+            // Case study
+            formData.append("slug", slugify(slug || name));
+            formData.append("challenge", challenge);
+            formData.append("approach", approach);
+            formData.append("outcome", outcome);
+            formData.append("gallery", JSON.stringify(gallery));
+            galleryFiles.forEach(({ file }) => formData.append("galleryFiles", file));
+            formData.append("testimonial", testimonialId);
+
             if (isEdit && initialData?._id) {
                 await updateProject(initialData._id, formData);
                 toast.success("Project updated successfully");
@@ -147,7 +181,7 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
             router.refresh();
         } catch (error) {
             console.error("An error occurred while saving: ", error);
-            toast.error("An error occurred. Please try again.");
+            toast.error(error instanceof Error && error.message ? error.message : "An error occurred. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -305,6 +339,94 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
                             </div>
                         </div>
                     </div>
+
+                    {/* SECTION 3: Case Study */}
+                    <div className="bg-[#09090b] border border-[#27272a] hover:border-[#3f3f46] transition-all p-4 md:p-6 rounded-xl space-y-4 md:space-y-6">
+                        <div className="flex items-center gap-2 border-b border-[#27272a] pb-3 mb-2">
+                            <span className="w-1.5 h-3.5 bg-[#adc6ff] rounded-full"></span>
+                            <h3 className="text-sm font-bold uppercase tracking-wider text-[#adc6ff]">Case Study</h3>
+                        </div>
+                        <p className="text-[12px] text-[#8c909f] -mt-2">
+                            Shown on the project&apos;s own page. Every field is optional; empty sections are hidden.
+                        </p>
+
+                        <div className="space-y-2">
+                            <label htmlFor="project-slug" className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">URL Slug</label>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs font-mono text-[#8c909f]">/projects/</span>
+                                <input
+                                    id="project-slug"
+                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all placeholder:text-[#424754] font-mono text-sm"
+                                    type="text"
+                                    placeholder={slugify(name) || "smart-invoice-ai"}
+                                    value={slug}
+                                    onChange={(e) => setSlug(e.target.value)}
+                                    onBlur={() => setSlug((v) => (v ? slugify(v) : v))}
+                                />
+                            </div>
+                            <p className="text-[11px] text-[#8c909f]">Leave empty to use the project name. Changing it breaks links already shared.</p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">The Brief (challenge)</label>
+                            <RichTextEditor value={challenge} onChange={setChallenge} placeholder="What problem were you solving, and for whom?" />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">What I Built (approach)</label>
+                            <RichTextEditor value={approach} onChange={setApproach} placeholder="Key decisions, architecture, the hard parts..." />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Outcome</label>
+                            <RichTextEditor value={outcome} onChange={setOutcome} placeholder="Results, numbers, what you learned..." />
+                        </div>
+
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Gallery</label>
+                                <button
+                                    type="button"
+                                    onClick={() => galleryInputRef.current?.click()}
+                                    className="text-xs text-[#adc6ff] hover:underline flex items-center gap-1 cursor-pointer font-semibold"
+                                >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    Add Images
+                                </button>
+                            </div>
+                            <input ref={galleryInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleGalleryChange} />
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {gallery.map((url) => (
+                                    <div key={url} className="relative aspect-video rounded-lg overflow-hidden border border-[#27272a] bg-[#131315]">
+                                        <Image src={url} alt="" fill className="object-cover" />
+                                        <button
+                                            type="button"
+                                            aria-label="Remove image"
+                                            onClick={() => setGallery(gallery.filter((g) => g !== url))}
+                                            className="absolute top-1.5 right-1.5 bg-[#93000a] text-white p-1 rounded-full hover:scale-105 transition-transform cursor-pointer"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                                {galleryFiles.map(({ preview }, i) => (
+                                    <div key={preview} className="relative aspect-video rounded-lg overflow-hidden border border-dashed border-[#adc6ff]/60 bg-[#131315]">
+                                        <Image src={preview} alt="" fill className="object-cover opacity-80" />
+                                        <span className="absolute bottom-1.5 left-1.5 text-[10px] font-semibold bg-black/60 text-white px-1.5 py-0.5 rounded">New</span>
+                                        <button
+                                            type="button"
+                                            aria-label="Remove image"
+                                            onClick={() => setGalleryFiles(galleryFiles.filter((_, j) => j !== i))}
+                                            className="absolute top-1.5 right-1.5 bg-[#93000a] text-white p-1 rounded-full hover:scale-105 transition-transform cursor-pointer"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                            {gallery.length + galleryFiles.length === 0 && (
+                                <span className="text-[10px] text-[#424754] italic">No gallery images yet...</span>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
                 {/* Right Column: Media, Settings, Links */}
@@ -364,6 +486,25 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
                                 onChange={(e) => setFeatured(e.target.checked)}
                             />
                         </div>
+                    </div>
+
+                    {/* Testimonial shown on the case study */}
+                    <div className="bg-[#09090b] border border-[#27272a] hover:border-[#3f3f46] transition-all p-4 md:p-6 rounded-xl space-y-3">
+                        <label htmlFor="project-testimonial" className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Case Study Testimonial</label>
+                        <select
+                            id="project-testimonial"
+                            className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all cursor-pointer text-sm"
+                            value={testimonialId}
+                            onChange={(e) => setTestimonialId(e.target.value)}
+                        >
+                            <option value="">None</option>
+                            {testimonials.map((t) => (
+                                <option key={t._id} value={t._id}>
+                                    {t.name}{t.company ? ` · ${t.company}` : ""}
+                                </option>
+                            ))}
+                        </select>
+                        <p className="text-[11px] text-[#8c909f]">Only approved (active) testimonials appear on the site.</p>
                     </div>
 
                     {/* Dynamic Tech Stack chips */}
