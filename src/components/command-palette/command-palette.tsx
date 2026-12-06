@@ -1,99 +1,239 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Fuse from "fuse.js";
+import { toast } from "sonner";
+import { ArrowUpRight, CornerDownLeft, Copy, FileText, MoonStar, Search, SunMedium, Terminal } from "lucide-react";
 import { searchIndex } from "@/constants/searchIndex";
-import { SearchItem } from "@/types";
+import { MyData, NavLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
+import { useShift } from "@/components/theme/use-shift";
+import { cn } from "@/lib/utils";
 
+type Command = {
+  id: string;
+  group: "Pages" | "Actions" | "Results";
+  title: string;
+  hint?: string;
+  icon?: React.ReactNode;
+  run: () => void;
+};
+
+/**
+ * ⌘K / Ctrl+K menu. With an empty query it is the site navigation (pages + actions);
+ * typing searches the site index. Arrow keys move, Enter runs, Escape closes.
+ */
 export default function CommandPalette() {
-  const { isOpen, closePalette, openPalette, setAmongUsCount } =
-    useAppContext();
+  const { isOpen, closePalette, openPalette, setAmongUsCount } = useAppContext();
+  const { shift, toggle } = useShift();
+  const router = useRouter();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchItem[]>([]);
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
 
-  const fuse = useMemo(() => {
-    return new Fuse<SearchItem>(searchIndex, {
-      keys: ["title", "content"],
-      threshold: 0.3,
-    });
-  }, []);
+  const fuse = useMemo(() => new Fuse(searchIndex, { keys: ["title", "content"], threshold: 0.3 }), []);
 
+  const close = () => {
+    setQuery("");
+    closePalette();
+    returnFocus.current?.focus?.();
+  };
+
+  const baseCommands: Command[] = useMemo(
+    () => [
+      ...NavLinks.map((l) => ({
+        id: `page-${l.href}`,
+        group: "Pages" as const,
+        title: l.title,
+        hint: l.key,
+        icon: <ArrowUpRight className="size-4" aria-hidden />,
+        run: () => router.push(l.href),
+      })),
+      {
+        id: "copy-email",
+        group: "Actions",
+        title: "Copy email address",
+        hint: MyData.email,
+        icon: <Copy className="size-4" aria-hidden />,
+        run: () => {
+          navigator.clipboard?.writeText(MyData.email);
+          toast.success("Email copied");
+        },
+      },
+      {
+        id: "theme",
+        group: "Actions",
+        title: shift === "night" ? "Switch to day shift" : "Switch to night shift",
+        hint: shift === "night" ? "Light theme" : "Dark theme",
+        icon: shift === "night" ? <SunMedium className="size-4" aria-hidden /> : <MoonStar className="size-4" aria-hidden />,
+        run: () => toggle(),
+      },
+      {
+        id: "terminal",
+        group: "Actions",
+        title: "Open the terminal edition",
+        hint: "New tab",
+        icon: <Terminal className="size-4" aria-hidden />,
+        run: () => window.open(MyData.retro, "_blank", "noopener"),
+      },
+    ],
+    [router, shift, toggle]
+  );
+
+  const commands: Command[] = useMemo(() => {
+    const q = query.trim();
+    if (!q) return baseCommands;
+    const matchingBase = baseCommands.filter((c) => c.title.toLowerCase().includes(q.toLowerCase()));
+    const results: Command[] = fuse.search(q).map(({ item }, i) => ({
+      id: `result-${i}-${item.href}`,
+      group: "Results",
+      title: item.title,
+      hint: item.content,
+      icon: <FileText className="size-4" aria-hidden />,
+      run: () => router.push(item.href),
+    }));
+    return [...matchingBase, ...results];
+  }, [query, baseCommands, fuse, router]);
+
+  // Global shortcut
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        openPalette();
-      }
-      if (e.key === "Escape" || e.key === "Enter") {
-        setQuery("");
-        closePalette();
+        if (isOpen) close();
+        else {
+          returnFocus.current = document.activeElement as HTMLElement;
+          openPalette();
+        }
       }
     };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, openPalette]);
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [openPalette, closePalette]);
-
+  // Opened from a button: remember it so focus goes back there on close
   useEffect(() => {
-    if (query.trim() === "") return setResults([]);
-    setResults(fuse.search(query).map((res) => res.item));
-  }, [query, fuse]);
-
-  useEffect(() => {
-    if (query.trim() === "") {
-      setResults([]);
-      setAmongUsCount(0);
-      return;
-    }
-
-    const lowerQuery = query.toLowerCase();
-
-    if (lowerQuery.includes("among us")) {
-      setAmongUsCount(6);
-      setResults([]);
+    if (isOpen) {
+      if (!returnFocus.current) returnFocus.current = document.activeElement as HTMLElement;
+      setActive(0);
+      requestAnimationFrame(() => inputRef.current?.focus());
     } else {
-      setAmongUsCount(0);
-      setResults(fuse.search(query).map((res) => res.item));
+      returnFocus.current = null;
     }
-  }, [query, setAmongUsCount, fuse]);
+  }, [isOpen]);
 
-  return isOpen ? (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex pt-40 justify-center m-4">
-      <div className="bg-primary w-full max-w-lg p-4 rounded-lg shadow-lg h-fit">
-        <input
-          type="text"
-          autoFocus
-          placeholder="Search something..."
-          className="w-full px-4 py-2 mb-4 border border-border outline-none rounded"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <ul className="w-full max-h-96 overflow-y-auto scrollbar">
-          {results.map((item, index) => (
-            <li key={index}>
-              <a
-                href={item.href}
-                className="block p-2 hover:bg-secondary rounded"
-                onClick={() => closePalette()}
-              >
-                <strong className="capitalize">{item.title}</strong>
-                <p className="text-sm text-gray-500 capitalize">
-                  {item.content}
-                </p>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <div className="w-full flex justify-end">
-          <button
-            className="mt-4 text-blue-500 hover:underline cursor-pointer"
-            onClick={() => closePalette()}
-          >
-            Close
-          </button>
+  // Among Us easter egg: type "among us"
+  useEffect(() => {
+    setAmongUsCount(query.toLowerCase().includes("among us") ? 6 : 0);
+  }, [query, setAmongUsCount]);
+
+  useEffect(() => setActive(0), [query]);
+
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  const runAt = (i: number) => {
+    const cmd = commands[i];
+    if (!cmd) return;
+    close();
+    cmd.run();
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((a) => (commands.length ? (a + 1) % commands.length : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((a) => (commands.length ? (a - 1 + commands.length) % commands.length : 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      runAt(active);
+    } else if (e.key === "Tab") {
+      e.preventDefault(); // keep focus in the dialog; arrows move the selection
+    }
+  };
+
+  if (!isOpen) return null;
+
+  let lastGroup = "";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-center bg-black/50 px-4 pt-[14vh] backdrop-blur-sm"
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command menu"
+        className="h-fit w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-primary text-ink shadow-2xl"
+        onKeyDown={onKeyDown}
+      >
+        <div className="flex items-center gap-3 border-b border-border px-4">
+          <Search className="size-4 text-mutedText" aria-hidden />
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cmdk-list"
+            aria-activedescendant={commands[active] ? `cmdk-${commands[active].id}` : undefined}
+            aria-label="Search pages and actions"
+            placeholder="Jump to a page, copy my email, search…"
+            className="h-14 w-full bg-transparent text-base outline-none placeholder:text-mutedText"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <kbd className="font-mono text-[11px] text-mutedText">Esc</kbd>
         </div>
+
+        <ul id="cmdk-list" ref={listRef} role="listbox" aria-label="Commands" className="scrollbar max-h-[min(60vh,420px)] overflow-y-auto p-2">
+          {commands.length === 0 && (
+            <li className="px-3 py-8 text-center text-sm text-mutedText">Nothing found for “{query}”.</li>
+          )}
+          {commands.map((cmd, i) => {
+            const showHeading = cmd.group !== lastGroup;
+            lastGroup = cmd.group;
+            return (
+              <li key={cmd.id} role="presentation">
+                {showHeading && (
+                  <p className="px-3 pb-1 pt-3 font-mono text-[11px] uppercase tracking-wider text-mutedText" aria-hidden>
+                    {cmd.group}
+                  </p>
+                )}
+                <div
+                  id={`cmdk-${cmd.id}`}
+                  role="option"
+                  aria-selected={i === active}
+                  data-index={i}
+                  onMouseMove={() => setActive(i)}
+                  onClick={() => runAt(i)}
+                  className={cn(
+                    "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2",
+                    i === active ? "bg-ink/[0.07]" : ""
+                  )}
+                >
+                  <span className="text-mutedText">{cmd.icon}</span>
+                  <span className="flex-1 truncate">{cmd.title}</span>
+                  {cmd.hint && (
+                    <span className="max-w-[45%] truncate font-mono text-[11px] text-mutedText">{cmd.hint}</span>
+                  )}
+                  {i === active && <CornerDownLeft className="size-3.5 text-mutedText" aria-hidden />}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
-  ) : null;
+  );
 }

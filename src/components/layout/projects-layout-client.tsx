@@ -45,7 +45,7 @@ const ProjectsLayoutClient = ({ children, projects }: ProjectsLayoutClientProps)
 
     return (
         <div 
-            className="flex h-screen w-full bg-background overflow-hidden relative"
+            className="flex h-full w-full overflow-hidden relative"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -69,18 +69,18 @@ const ProjectsLayoutClient = ({ children, projects }: ProjectsLayoutClientProps)
             </AnimatePresence>
 
             <div ref={ref} className="hide-scrollbar flex-1 w-full h-full overflow-y-auto relative">
-                <main className="w-full h-full relative">
-                    <header className="sticky top-0 z-20 w-full px-4 py-4 bg-black/90 backdrop-blur-xl flex items-center gap-2 md:hidden">
+                <div className="w-full h-full relative">
+                    <header className="sticky top-0 z-20 w-full px-4 py-4 bg-bg/90 backdrop-blur-xl flex items-center gap-2 md:hidden">
                         <Menu
                             onClick={openWorkSidebar}
-                            className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                            className="cursor-pointer text-mutedText hover:text-ink transition-colors"
                         />
-                        <h1 className="text-xl font-semibold text-indigo-300">Projects</h1>
+                        <h1 className="text-xl font-semibold text-signal">Projects</h1>
                     </header>
                     <div className="px-4 py-4 lg:py-10 w-full max-w-5xl mx-auto">
                         {children}
                     </div>
-                </main>
+                </div>
             </div>
         </div>
     );

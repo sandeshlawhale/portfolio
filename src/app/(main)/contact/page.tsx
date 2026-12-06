@@ -120,7 +120,7 @@ const ContactPage = () => {
             <div className="flex gap-4">
               <input
                 type="text"
-                className="w-full p-3 bg-secondary text-secondaryText rounded-lg focus-visible:outline-2 outline-indigo-400"
+                className="w-full p-3 bg-secondary text-secondaryText rounded-lg focus-visible:outline-2 outline-signal"
                 placeholder="Your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -129,7 +129,7 @@ const ContactPage = () => {
               />
               <input
                 type="email"
-                className="w-full p-3 bg-secondary text-secondaryText rounded-lg focus-visible:outline-2 outline-indigo-400"
+                className="w-full p-3 bg-secondary text-secondaryText rounded-lg focus-visible:outline-2 outline-signal"
                 placeholder="email@gmail.com "
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -140,7 +140,7 @@ const ContactPage = () => {
           </Fadeup>
           <Fadeup delay={0.4}>
             <textarea
-              className="w-full p-3 bg-secondary text-secondaryText rounded-lg h-36 focus-visible:outline-2 outline-indigo-400"
+              className="w-full p-3 bg-secondary text-secondaryText rounded-lg h-36 focus-visible:outline-2 outline-signal"
               placeholder="Enter Your Message Here..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}

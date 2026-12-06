@@ -51,7 +51,7 @@ const SidebarCard = ({
       {/* Floating "Open" Tooltip */}
       {isHovering && (
         <motion.div
-          className="absolute z-50 pointer-events-none bg-black/80 backdrop-blur-md text-white text-[10px] font-medium px-2 py-1 rounded border border-white/10 shadow-lg uppercase tracking-wider"
+          className="absolute z-50 pointer-events-none bg-bg/80 backdrop-blur-md text-ink text-[10px] font-medium px-2 py-1 rounded border border-border shadow-lg uppercase tracking-wider"
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{
             opacity: 1,
@@ -74,7 +74,7 @@ const SidebarCard = ({
       )}
 
       {/* Project Image */}
-      <div className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-gray-800 border border-white/10 mt-1">
+      <div className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-secondary border border-border mt-1">
         {project?.image ? (
           <Image
             src={project.image}
@@ -84,18 +84,18 @@ const SidebarCard = ({
           />
 
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-900 text-xs text-gray-500">
+          <div className="w-full h-full flex items-center justify-center bg-primary text-xs text-mutedText">
             N/A
           </div>
         )}
       </div>
 
       <div className="flex flex-col min-w-0 z-10">
-        <p className="font-medium text-base text-gray-200 tracking-wide truncate group-hover:text-white transition-colors">
+        <p className="font-medium text-base text-secondaryText tracking-wide truncate group-hover:text-ink transition-colors">
           {project?.name}
         </p>
         {project?.shortDescription && (
-          <p className="text-xs text-gray-500 line-clamp-2 mt-0.5 group-hover:text-gray-400 transition-colors">
+          <p className="text-xs text-mutedText line-clamp-2 mt-0.5 group-hover:text-mutedText transition-colors">
             {project?.shortDescription}
           </p>
         )}

@@ -38,7 +38,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
 
     if (projects.length === 0) {
       return (
-        <div className="w-full h-full flex items-center justify-center text-[#c2c6d6] text-sm">
+        <div className="w-full h-full flex items-center justify-center text-secondaryText text-sm">
           No projects found.
         </div>
       );
@@ -89,19 +89,19 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
       .slice(0, 2);
 
     return (
-      <div className="flex flex-col min-h-screen bg-[#030303] text-[#e5e1e4] font-sans antialiased">
+      <div className="flex flex-col min-h-screen bg-bg text-ink font-sans antialiased">
         <div className="flex-1 w-full max-w-3xl mx-auto py-6 md:py-10 px-2 md:px-6 space-y-4 md:space-y-8 animate-in fade-in duration-300">
 
           {/* Header Area */}
           <div className="space-y-2">
             <h1 className="text-xl md:text-3xl font-bold text-primaryText">{currentProject.name}</h1>
-            <p className="text-[#c2c6d6] text-sm md:text-base line-clamp-2 leading-relaxed max-w-3xl">
+            <p className="text-secondaryText text-sm md:text-base line-clamp-2 leading-relaxed max-w-3xl">
               {currentProject.shortDescription}
             </p>
           </div>
 
           {/* Hero Banner Image */}
-          <div className="relative w-full aspect-[16/9] bg-[#131315] rounded-2xl overflow-hidden border border-[#27272a] group">
+          <div className="relative w-full aspect-[16/9] bg-primary rounded-2xl overflow-hidden border border-border group">
             {currentProject.image ? (
               <Image
                 src={typeof currentProject.image === "string" ? currentProject.image : ""}
@@ -111,7 +111,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
                 className="object-cover transition-transform duration-500 group-hover:scale-[1.01]"
               />
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-[#8c909f] gap-2 bg-[#121212]">
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-mutedText gap-2 bg-primary">
                 <FolderGit2 className="w-12 h-12 opacity-35" />
                 <span className="text-sm">No Preview Image Available</span>
               </div>
@@ -119,13 +119,13 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
           </div>
 
           {/* Date, Category & Minimal Links Row */}
-          <div className="flex items-center justify-between text-xs md:text-sm text-[#8c909f]">
+          <div className="flex items-center justify-between text-xs md:text-sm text-mutedText">
             <div className="flex items-center gap-2">
               <span>{date}</span>
               {currentProject.category && (
                 <>
-                  <span className="w-1 h-1 rounded-full bg-[#8c909f]/50"></span>
-                  <span className="text-[#adc6ff]">{currentProject.category}</span>
+                  <span className="w-1 h-1 rounded-full bg-mutedText/50"></span>
+                  <span className="text-signal">{currentProject.category}</span>
                 </>
               )}
             </div>
@@ -136,7 +136,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
                 <Link
                   href={githubLink}
                   target="_blank"
-                  className="text-[#c2c6d6] hover:text-[#adc6ff] transition-colors"
+                  className="text-secondaryText hover:text-signal transition-colors"
                   title="Repository"
                 >
                   <Github className="w-5 h-5" />
@@ -146,7 +146,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
                 <Link
                   href={liveLink}
                   target="_blank"
-                  className="text-[#c2c6d6] hover:text-[#adc6ff] transition-colors"
+                  className="text-secondaryText hover:text-signal transition-colors"
                   title="Live Demo"
                 >
                   <ExternalLink className="w-5 h-5" />
@@ -157,7 +157,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
                   key={link._id || idx}
                   href={link.url}
                   target="_blank"
-                  className="text-[#c2c6d6] hover:text-[#adc6ff] transition-colors"
+                  className="text-secondaryText hover:text-signal transition-colors"
                   title={link.label}
                 >
                   <Link2 className="w-5 h-5" />
@@ -167,27 +167,27 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
           </div>
 
           {/* Quick Info Table */}
-          <div className="overflow-hidden bg-[#0e0e10]/20">
+          <div className="overflow-hidden bg-primary/20">
             <table className="w-full text-left border-collapse text-xs md:text-sm">
               <tbody>
                 <tr>
-                  <td className="p-3 text-[#8c909f] font-medium w-1/3">Role</td>
-                  <td className="p-3 text-[#e5e1e4]">{role || "Developer"}</td>
+                  <td className="p-3 text-mutedText font-medium w-1/3">Role</td>
+                  <td className="p-3 text-ink">{role || "Developer"}</td>
                 </tr>
                 <tr>
-                  <td className="p-3 text-[#8c909f] font-medium">Timeline</td>
-                  <td className="p-3 text-[#e5e1e4]">{date || "Completed"}</td>
+                  <td className="p-3 text-mutedText font-medium">Timeline</td>
+                  <td className="p-3 text-ink">{date || "Completed"}</td>
                 </tr>
                 <tr>
-                  <td className="p-3 text-[#8c909f] font-medium">Status</td>
-                  <td className="p-3 text-[#e5e1e4] flex items-center gap-1.5">
+                  <td className="p-3 text-mutedText font-medium">Status</td>
+                  <td className="p-3 text-ink flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                     {status}
                   </td>
                 </tr>
                 <tr>
-                  <td className="p-3 text-[#8c909f] font-medium">Team / Company</td>
-                  <td className="p-3 text-[#e5e1e4]">{company ? `${team} (${company})` : team}</td>
+                  <td className="p-3 text-mutedText font-medium">Team / Company</td>
+                  <td className="p-3 text-ink">{company ? `${team} (${company})` : team}</td>
                 </tr>
               </tbody>
             </table>
@@ -196,12 +196,12 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
           {/* Tech Stack Badges */}
           {techStackList.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-[#8c909f]">Technologies</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-mutedText">Technologies</h3>
               <div className="flex flex-wrap gap-2">
                 {techStackList.map((tech: string) => (
                   <span
                     key={tech}
-                    className="px-3 py-1 bg-[#131315] hover:bg-[#1c1b1d] border border-[#27272a] rounded-lg text-xs font-mono text-[#e5e1e4] transition-colors"
+                    className="px-3 py-1 bg-primary hover:bg-secondary border border-border rounded-lg text-xs font-mono text-ink transition-colors"
                   >
                     {tech}
                   </span>
@@ -211,7 +211,7 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
           )}
 
           {/* Detailed Content (Full Width) */}
-          <div className="w-full space-y-4 text-[#c2c6d6] text-sm md:text-base leading-relaxed">
+          <div className="w-full space-y-4 text-secondaryText text-sm md:text-base leading-relaxed">
             {descriptionContent ? (
               Array.isArray(descriptionContent) ? (
                 descriptionContent.map((detail: string, index: number) => {
@@ -244,16 +244,16 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
 
           {/* Similar Projects */}
           {similarProjects.length > 0 && (
-            <div className="border-t border-[#27272a]/60 space-y-4">
-              <h3 className="text-sm font-semibold uppercase tracking-widest text-[#8c909f]">Similar Projects</h3>
+            <div className="border-t border-border/60 space-y-4">
+              <h3 className="text-sm font-semibold uppercase tracking-widest text-mutedText">Similar Projects</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {similarProjects.map((proj: Project) => (
                   <Link
                     key={proj._id}
                     href={`/projects?id=${proj._id}`}
-                    className="p-3 bg-[#0e0e10]/20 border border-[#27272a] hover:border-[#adc6ff]/35 hover:bg-[#131315]/50 rounded-xl transition-all flex items-center gap-3 group"
+                    className="p-3 bg-primary/20 border border-border hover:border-signal/35 hover:bg-primary/50 rounded-xl transition-all flex items-center gap-3 group"
                   >
-                    <div className="relative w-12 h-12 shrink-0 rounded-md overflow-hidden bg-gray-800 border border-white/10">
+                    <div className="relative w-12 h-12 shrink-0 rounded-md overflow-hidden bg-secondary border border-border">
                       {proj.image ? (
                         <Image
                           src={typeof proj.image === "string" ? proj.image : ""}
@@ -262,16 +262,16 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
                           className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gray-900 text-xs text-gray-500">
+                        <div className="w-full h-full flex items-center justify-center bg-primary text-xs text-mutedText">
                           N/A
                         </div>
                       )}
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="font-semibold text-xs md:text-sm text-gray-200 group-hover:text-[#adc6ff] transition-colors truncate">
+                      <span className="font-semibold text-xs md:text-sm text-secondaryText group-hover:text-signal transition-colors truncate">
                         {proj.name}
                       </span>
-                      <span className="text-[10px] md:text-xs text-gray-500 line-clamp-1 mt-0.5">
+                      <span className="text-[10px] md:text-xs text-mutedText line-clamp-1 mt-0.5">
                         {proj.shortDescription}
                       </span>
                     </div>
@@ -294,15 +294,15 @@ const ProjectsPage = async ({ searchParams }: PageProps) => {
     const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
     console.error("ProjectsPage error:", errorMessage);
     return (
-      <div className="w-full min-h-screen flex flex-col items-center justify-center p-8 text-center gap-4 bg-[#030303] text-[#e5e1e4]">
+      <div className="w-full min-h-screen flex flex-col items-center justify-center p-8 text-center gap-4 bg-bg text-ink">
         <h1 className="text-2xl font-bold text-red-500">Something went wrong</h1>
-        <p className="text-[#c2c6d6] max-w-md">
+        <p className="text-secondaryText max-w-md">
           Failed to load projects. This is likely due to a database connection issue or missing configuration.
         </p>
-        <div className="bg-[#1a1a1a] p-4 rounded-lg border border-red-500/20 text-xs font-mono text-red-400 max-w-xl overflow-auto">
+        <div className="bg-secondary p-4 rounded-lg border border-red-500/20 text-xs font-mono text-red-400 max-w-xl overflow-auto">
           Error: {errorMessage}
         </div>
-        <Link href="/" className="text-[#adc6ff] hover:underline mt-4">
+        <Link href="/" className="text-signal hover:underline mt-4">
           Back to Home
         </Link>
       </div>

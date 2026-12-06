@@ -62,14 +62,14 @@ export default function PageLoader() {
         <AnimatePresence mode="wait">
             {isPageLoading && (
                 <motion.div
-                    className="fixed inset-0 z-[9999] flex items-center justify-center md:items-end md:justify-end bg-black overflow-hidden p-16"
+                    className="fixed inset-0 z-[9999] flex items-center justify-center md:items-end md:justify-end bg-bg overflow-hidden p-16"
                     initial={{ opacity: 1 }}
                     exit={{ opacity: 0, transition: { duration: 0.8, ease: [0.22, 0.61, 0.36, 1.00] } }}
                 >
-                    <div className="relative overflow-hidden leading-none flex items-center justify-center border border-white/0 ">
+                    <div className="relative overflow-hidden leading-none flex items-center justify-center">
                         <svg
                             viewBox="0 0 300 110"
-                            className="w-md h-fit overflow-visible"
+                            className="w-md h-fit overflow-visible text-ink"
                             xmlns="http://www.w3.org/2000/svg"
                         >
                             <defs>
@@ -109,7 +109,8 @@ export default function PageLoader() {
                                     fontSize="100"
                                     fontWeight="400"
                                     fontFamily="'Bebas Neue', sans-serif"
-                                    stroke="rgba(255, 255, 255, 0.2)"
+                                    stroke="currentColor"
+                                    strokeOpacity={0.2}
                                     strokeWidth="1"
                                     fill="none"
                                     initial={{ y: 0 }}
@@ -137,7 +138,7 @@ export default function PageLoader() {
                                     y="0"
                                     width="0%"
                                     height="100%"
-                                    fill="white"
+                                    fill="currentColor"
                                     initial={{ scaleX: 0, originX: 0 }}
                                     animate={{ scaleX: progress / 100, width: "100%" }}
                                     transition={{ duration: 0.5, ease: [0.22, 0.61, 0.36, 1.00] }}

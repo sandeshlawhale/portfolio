@@ -1,9 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { DM_Mono } from "next/font/google";
 import TextEffect from "../effect/text-effect";
-
-const dmMono = DM_Mono({ subsets: ["latin"], weight: "400" });
 
 const LiveClock = () => {
   const [time, setTime] = useState(new Date());
@@ -19,7 +16,7 @@ const LiveClock = () => {
   }, [time]);
 
   return (
-    <div className={`${dmMono.className} tracking-wider text-gray-600 `}>
+    <div className="font-mono tracking-wider text-mutedText">
       <TextEffect>
         {time.toLocaleTimeString([], {
           hour: "2-digit",

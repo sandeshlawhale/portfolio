@@ -4,18 +4,116 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  /* colors */
-  --color-primary: #121212;
-  --color-secondary: rgb(40, 40, 40);
-  --color-secondary-light: rgb(46, 46, 46);
-  --color-primaryText: rgb(255, 255, 255);
-  --color-secondaryText: #ededed;
-  --color-mutedText: rgb(160, 160, 160);
-  --color-border: rgb(52, 52, 52);
-  --color-border-light: rgb(62, 62, 62);
-  --color-icon: rgb(255, 255, 255);
-  --color-icon-muted: #707070;
+/* "day" variant: style something only in the day theme, e.g. day:invert */
+@custom-variant day (&:where([data-theme="day"], [data-theme="day"] *));
+
+/* ───────── Shift palettes ─────────
+   Night (default): AI products after hours. Day: Linux admin at TCS.
+   Contrast on --bg: ink 16.2:1 / 16.4:1, muted 7.0:1 / 6.4:1, signal 8.2:1 / 5.0:1 */
+:root,
+[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0d0e11;
+  --surface: #16181c;
+  --surface-2: #202228;
+  --surface-3: #2a2c33;
+  --ink: #edebe6;
+  --ink-2: #d6d4cf;
+  --ink-muted: #9a9ca3;
+  --ink-faint: #6e7076;
+  --line: #26282e;
+  --line-2: #33363d;
+  --signal: #ff8a2b; /* Nagpur orange: live status, primary action, focus only */
+  --on-signal: #0d0e11;
+}
+
+[data-theme="day"] {
+  color-scheme: light;
+  --bg: #f1f1ee;
+  --surface: #e8e7e2;
+  --surface-2: #dcdbd5;
+  --surface-3: #d0cec7;
+  --ink: #121316;
+  --ink-2: #2a2b2f;
+  --ink-muted: #55575d;
+  --ink-faint: #8a8c91;
+  --line: #d3d2cc;
+  --line-2: #c4c3bc;
+  --signal: #b83c06;
+  --on-signal: #ffffff;
+}
+
+@theme inline {
+  /* new semantic tokens */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-line: var(--line);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+
+  /* existing names, now theme-aware so current components follow the theme */
+  --color-primary: var(--surface);
+  --color-secondary: var(--surface-2);
+  --color-secondary-light: var(--surface-3);
+  --color-primaryText: var(--ink);
+  --color-secondaryText: var(--ink-2);
+  --color-mutedText: var(--ink-muted);
+  --color-border: var(--line);
+  --color-border-light: var(--line-2);
+  --color-icon: var(--ink);
+  --color-icon-muted: var(--ink-faint);
+
+  /* type */
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-geist), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+  /* anchors land below the fixed top bar */
+  [id] {
+    scroll-margin-top: 5rem;
+  }
+  ::selection {
+    background-color: var(--signal);
+    color: var(--on-signal);
+  }
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+  }
+}
+
+/* Most icons in /assets/svg are drawn in white. In the day theme flip them to dark.
+   Brightness runs first, so muted (50%) icons become mid-grey and active (200%) ones black. */
+[data-theme="day"] img[src*="assets/svg/"] {
+  filter: var(--tw-brightness,) invert(1);
+}
+
+/* Theme switch: the new snapshot is revealed with a clip-path circle (see use-shift.ts) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@layer utilities {
+  /* condensed display type for big headings */
+  .font-display-condensed {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 75, "opsz" 96;
+  }
 }
 
 @layer utilities {
@@ -30,13 +128,12 @@
   }
 
   .scrollbar::-webkit-scrollbar-thumb {
-    background: #e0cbcb;
+    background: var(--line-2);
     border-radius: 100vh;
-    border: 3px solid #f6f7ed;
   }
 
   .scrollbar::-webkit-scrollbar-thumb:hover {
-    background: var(--color-indigo-300);
+    background: var(--ink-faint);
     width: 5px;
     height: 5px;
   }
@@ -49,45 +146,6 @@
     scrollbar-width: none;
   }
 }
-
-/* @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-} */
 
 :root {
   --background: oklch(1 0 0);
@@ -162,7 +220,7 @@
 
 @layer utilities {
   .bg-grid {
-    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2240%22%20height%3D%2240%22%20fill%3D%22none%22%20stroke%3D%22%23222222%22%3E%3Cpath%20d%3D%22M0%20.5H31.5V32%22%2F%3E%3C%2Fsvg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2240%22%20height%3D%2240%22%20fill%3D%22none%22%20stroke%3D%22%2326282e%22%3E%3Cpath%20d%3D%22M0%20.5H31.5V32%22%2F%3E%3C%2Fsvg%3E");
   }
 }
 
@@ -176,18 +234,6 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }
-
-/* styles.css or index.css */
-/* .tron-mode {
-  background: #000 !important;
-  transition: background 0.5s ease;
-}
-
-.tron-mode * {
-  border-color: #0ff !important;
-  text-shadow: 0 0 5px #0ff, 0 0 10px #0ff;
-  box-shadow: 0 0 5px #0ff, 0 0 10px #0ff inset;
-} */
 
 /* Tiptap HTML Output Styling */
 .tiptap-rendered-content {
@@ -204,21 +250,21 @@
   font-weight: 800;
   margin-top: 2rem;
   margin-bottom: 1rem;
-  color: #fff;
+  color: var(--ink);
 }
 .tiptap-rendered-content h2 {
   font-size: 1.875rem;
   font-weight: 700;
   margin-top: 1.75rem;
   margin-bottom: 0.75rem;
-  color: #fff;
+  color: var(--ink);
 }
 .tiptap-rendered-content h3 {
   font-size: 1.5rem;
   font-weight: 600;
   margin-top: 1.5rem;
   margin-bottom: 0.5rem;
-  color: #fff;
+  color: var(--ink);
 }
 .tiptap-rendered-content ul {
   list-style-type: disc;
@@ -234,29 +280,29 @@
   margin-bottom: 0.25rem;
 }
 .tiptap-rendered-content blockquote {
-  border-left: 4px solid #adc6ff;
+  border-left: 4px solid var(--signal);
   padding-left: 1rem;
   margin: 1.5rem 0;
-  color: #c2c6d6;
+  color: var(--ink-muted);
   font-style: italic;
 }
 .tiptap-rendered-content code {
-  background-color: #201f22;
-  color: #ffb4ab;
+  background-color: var(--surface-2);
+  color: var(--signal);
   padding: 0.2rem 0.4rem;
   border-radius: 4px;
   font-family: monospace;
   font-size: 0.875em;
 }
 .tiptap-rendered-content pre {
-  background-color: #131315;
-  color: #e5e1e4;
+  background-color: var(--surface);
+  color: var(--ink);
   padding: 1rem;
   border-radius: 8px;
   font-family: monospace;
   overflow-x: auto;
   margin: 1.5rem 0;
-  border: 1px solid #27272a;
+  border: 1px solid var(--line);
 }
 .tiptap-rendered-content pre code {
   background-color: transparent;
@@ -266,13 +312,13 @@
 }
 .tiptap-rendered-content hr {
   border: none;
-  border-top: 1px solid #27272a;
+  border-top: 1px solid var(--line);
   margin: 2rem 0;
 }
 .tiptap-rendered-content a {
-  color: #adc6ff;
+  color: var(--signal);
   text-decoration: underline;
 }
 .tiptap-rendered-content a:hover {
-  color: #e5e1e4;
+  color: var(--ink);
 }

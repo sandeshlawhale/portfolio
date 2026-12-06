@@ -102,7 +102,7 @@ const HeroLeetCode = () => {
                     <div className="flex gap-2 items-center">
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <div className={`w-2 h-2 rounded-full shrink-0 ${solvedToday ? "bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-gray-500"}`} />
+                                <div className={`w-2 h-2 rounded-full shrink-0 ${solvedToday ? "bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" : "bg-icon-muted"}`} />
                             </TooltipTrigger>
                             <TooltipContent>
                                 <p>{solvedToday ? "Solved today" : "Solved previously"}</p>
@@ -131,7 +131,7 @@ const HeroLeetCode = () => {
                             {problem.topicTags.map((tag) => (
                                 <span
                                     key={tag.slug}
-                                    className="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 text-gray-400 border border-white/5"
+                                    className="text-[10px] px-2 py-0.5 rounded-lg bg-ink/5 text-mutedText border border-border"
                                 >
                                     {tag.name}
                                 </span>
@@ -144,7 +144,7 @@ const HeroLeetCode = () => {
                             <span className="text-xs text-mutedText flex items-center gap-1">
                                 <Code2 className="w-3 h-3" /> Language
                             </span>
-                            <span className="text-sm font-medium text-gray-300 capitalize">
+                            <span className="text-sm font-medium text-secondaryText capitalize">
                                 {submission.lang}
                             </span>
                         </div>
@@ -152,7 +152,7 @@ const HeroLeetCode = () => {
                             <span className="text-xs text-mutedText flex items-center gap-1">
                                 <TrendingUp className="w-3 h-3" /> Acceptance
                             </span>
-                            <span className="text-sm font-medium text-gray-300">
+                            <span className="text-sm font-medium text-secondaryText">
                                 {problem.acRate?.toFixed(1)}%
                             </span>
                         </div>}
@@ -160,7 +160,7 @@ const HeroLeetCode = () => {
                             <span className="text-xs text-mutedText flex items-center gap-1">
                                 <Clock className="w-3 h-3" /> Solved
                             </span>
-                            <span className="text-sm font-medium text-gray-300">
+                            <span className="text-sm font-medium text-secondaryText">
                                 {new Date(parseInt(submission.timestamp) * 1000).toLocaleDateString(undefined, {
                                     year: 'numeric',
                                     month: 'long',

@@ -55,3 +55,24 @@ export type SearchItem = {
   content: string;
   href: string;
 };
+
+export interface Work {
+  _id: string;
+  company: {
+    name: string;
+    logo?: string;
+    website?: string;
+  };
+  role: string;
+  status: string;
+  location: {
+    type: string;
+    city: string;
+  };
+  duration: {
+    start: string;
+    end?: string;
+  };
+  technologies: string[];
+  responsibilities: string[];
+}

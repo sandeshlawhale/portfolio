@@ -34,7 +34,7 @@ const About = () => {
           <Fadeup delay={0.25} duration={0.5}>
             <h1 className="text-3xl font-extrabold text-primaryText">
               Hey, I&apos;m&nbsp;
-              <span className="text-indigo-400">Sandesh Lawhale</span>
+              <span className="text-signal">Sandesh Lawhale</span>
             </h1>
           </Fadeup>
           <Fadeup delay={0.3} duration={0.5}>
@@ -136,7 +136,7 @@ const About = () => {
             <p>
               I&apos;m always open to collaborating on interesting ideas, learning from talented people, and taking on projects that challenge me to become better. If you want to chat or collaborate,{" "}
               <span
-                className="text-indigo-400 hover:text-indigo-300 transition-colors ease-in duration-200 cursor-pointer font-semibold underline decoration-dashed decoration-1"
+                className="text-signal hover:text-ink transition-colors ease-in duration-200 cursor-pointer font-semibold underline decoration-dashed decoration-1"
                 onClick={() => router.push("/contact")}
               >
                 let&apos;s connect!

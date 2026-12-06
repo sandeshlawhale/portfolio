@@ -6,7 +6,8 @@ import AdminSidebar from "@/components/admin/admin-sidebar";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
     return (
         <SidebarProvider defaultOpen={true} className="w-full h-full">
-            <div className="flex w-full h-full bg-[#070708]">
+            {/* The admin keeps its own dark palette whatever theme visitors pick */}
+            <div data-theme="night" className="flex w-full min-h-svh bg-[#070708]">
                 <AdminSidebar />
 
                 <SidebarInset className="bg-transparent overflow-hidden flex flex-col flex-1 min-w-0">

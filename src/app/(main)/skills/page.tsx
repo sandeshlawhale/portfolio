@@ -47,8 +47,8 @@ const Skills = () => {
         </div>
       </div>
 
-      <blockquote className="relative text-indigo-300 pl-3" id="about-vision">
-        <div className="absolute left-0 top-0 h-full w-6 bg-indigo-400/30" />
+      <blockquote className="relative text-signal pl-3" id="about-vision">
+        <div className="absolute left-0 top-0 h-full w-6 bg-signal/30" />
         <p className="italic text-lg font-medium">
           &quot;Not everything here is final...
           <br />
@@ -58,7 +58,7 @@ const Skills = () => {
 
       <div className="relative w-full" id="setup">
         <SideTitle title="Work Setup" />
-        <div className=" w-full bg-linear-to-tr  to-indigo-300/60  h-80 rounded-md"></div>
+        <div className=" w-full bg-linear-to-tr  to-signal/60  h-80 rounded-md"></div>
         <p className="block lg:hidden font-medium text-lg mt-2 text-mutedText tracking-wide">
           This is my current Work Setup
         </p>

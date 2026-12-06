@@ -148,7 +148,7 @@ export default function TestimonialsPage() {
     };
 
     return (
-        <div className="flex flex-col lg:flex-row min-h-screen lg:h-screen w-full bg-black text-primaryText lg:overflow-hidden">
+        <div className="flex flex-col lg:flex-row min-h-screen lg:h-screen w-full bg-bg text-primaryText lg:overflow-hidden">
             {/* Left Side: Form */}
             <div className="w-full lg:w-1/2 h-fit lg:h-full flex flex-col p-4 pb-12 lg:pb-32 gap-12 overflow-y-auto no-scrollbar lg:sticky lg:top-0">
                 <div className="mb-8">
@@ -276,7 +276,7 @@ export default function TestimonialsPage() {
                                     agreed ? "bg-primaryText border-primaryText" : "border-border bg-transparent"
                                 )}
                             >
-                                {agreed && <Check size={14} className="text-black" />}
+                                {agreed && <Check size={14} className="text-bg" />}
                             </div>
                             <Label
                                 onClick={() => setAgreed(!agreed)}
@@ -292,7 +292,7 @@ export default function TestimonialsPage() {
                             className={cn(
                                 "w-full h-11 rounded-md text-base font-semibold uppercase tracking-wide transition-all mt-4",
                                 isFormValid
-                                    ? "bg-primaryText text-black hover:bg-primaryText/90"
+                                    ? "bg-primaryText text-bg hover:bg-primaryText/90"
                                     : "bg-secondary text-mutedText cursor-not-allowed"
                             )}
                         >
@@ -303,9 +303,9 @@ export default function TestimonialsPage() {
             </div>
 
             {/* Right Side: Testimonials Cards */}
-            <div className="w-full lg:w-1/2 h-fit lg:h-full p-4 lg:overflow-y-auto no-scrollbar flex flex-col gap-6 bg-black">
+            <div className="w-full lg:w-1/2 h-fit lg:h-full p-4 lg:overflow-y-auto no-scrollbar flex flex-col gap-6 bg-bg">
                 {testimonials.length === 0 ? (
-                    <div className="w-full h-full py-12 rounded-xl bg-white/10 border border-border/30 flex flex-col items-center justify-center text-mutedText text-sm gap-2"></div>
+                    <div className="w-full h-full py-12 rounded-xl bg-ink/10 border border-border/30 flex flex-col items-center justify-center text-mutedText text-sm gap-2"></div>
                 ) : (
                     <div className="columns-1 md:columns-2 gap-4 [column-fill:_balance]">
                         {testimonials.map((t) => (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Bebas_Neue } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono, Bebas_Neue } from "next/font/google";
 import "./globals.css";
 
 import { AppContextProvider } from "@/context/AppContext";
@@ -8,13 +8,29 @@ import AmongUsEasterEgg from "@/components/easter-egg/amoung-us";
 import { Toaster } from "@/components/ui/sonner";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import PageLoader from "@/components/ui/PageLoader";
+import ThemeProvider from "@/components/theme/theme-provider";
 
-const inter = Inter({
+// Display face: variable width + optical size for the big condensed headings
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-inter",
+  axes: ["opsz", "wdth"],
+  variable: "--font-bricolage",
   display: "swap",
 });
 
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
+
+// Only the current page loader uses Bebas Neue. It goes when the loader is replaced in Phase 4.
 const bebasNeue = Bebas_Neue({
   weight: "400",
   subsets: ["latin"],
@@ -82,21 +98,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${bebasNeue.variable} no-scrollbar`}>
-      <body className="relative antialiased bg-black text-primaryText no-scrollbar">
+    <html
+      lang="en"
+      data-theme="night"
+      suppressHydrationWarning
+      className={`${bricolage.variable} ${geist.variable} ${geistMono.variable} ${bebasNeue.variable} scrollbar`}
+    >
+      <body className="relative antialiased bg-bg text-primaryText">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <AppContextProvider>
-          <PageLoader />
-          <AnalyticsTracker />
-          {/* <SparkleBackground /> */}
-          <AmongUsEasterEgg />
-          {children}
-          <CommandPalette />
-          <Toaster />
-        </AppContextProvider>
+        <ThemeProvider>
+          <AppContextProvider>
+            <PageLoader />
+            <AnalyticsTracker />
+            <AmongUsEasterEgg />
+            {children}
+            <CommandPalette />
+            <Toaster />
+          </AppContextProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

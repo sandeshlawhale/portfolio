@@ -36,7 +36,7 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen w-full flex bg-[#030303] text-[#e5e1e4] font-sans antialiased">
+        <div data-theme="night" className="min-h-screen w-full flex bg-[#030303] text-[#e5e1e4] font-sans antialiased">
             {/* Left Side: Visual Experience */}
             <aside className="hidden lg:flex w-1/2 relative overflow-hidden border-r border-[#424754] bg-[radial-gradient(circle_at_top_left,#1a1a1e_0%,#030303_100%)]">
                 <div className="relative z-10 flex flex-col justify-between w-full p-16">

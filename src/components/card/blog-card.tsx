@@ -7,7 +7,7 @@ const BlogCard = () => {
       <div className="flex gap-2">
         <div className="flex-2/3 font-medium tracking-wide flex flex-col gap-2">
           <p>The Tale of Naruto usumaki</p>
-          <p className="text-mutedText text-sm border border-border group-hover:border-[#bebebe] w-fit px-2 rounded-sm py-0.5 uppercase duration-300 ease-in-out transition-colors">
+          <p className="text-mutedText text-sm border border-border group-hover:border-mutedText w-fit px-2 rounded-sm py-0.5 uppercase duration-300 ease-in-out transition-colors">
             Jiraiya
           </p>
         </div>

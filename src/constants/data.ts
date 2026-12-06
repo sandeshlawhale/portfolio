@@ -45,56 +45,12 @@ const MyData = {
   ],
 };
 
+// Primary navigation. `key` is the number-key shortcut (press 1–4 anywhere outside a text field).
 const NavLinks = [
-  {
-    id: 1,
-    key: "1",
-    title: "Home",
-    href: "/",
-    logo: "/assets/svg/home.svg",
-  },
-  {
-    id: 2,
-    key: "2",
-    title: "Projects",
-    href: "/projects",
-    logo: "/assets/svg/command.svg",
-  },
-  // {
-  //   id: 3,
-  //   key: "3",
-  //   title: "Blogs",
-  //   href: "/blogs",
-  //   logo: "/assets/svg/edit.svg",
-  // },
-  // {
-  //   id: 3,
-  //   key: "3",
-  //   title: "Skills",
-  //   href: "/skills",
-  //   logo: "/assets/svg/layers.svg",
-  // },
-  {
-    id: 3,
-    key: "3",
-    title: "About",
-    href: "/about",
-    logo: "/assets/svg/user.svg",
-  },
-  {
-    id: 4,
-    key: "4",
-    title: "Contact",
-    href: "/contact",
-    logo: "/assets/svg/mail.svg",
-  },
-  {
-    id: 5,
-    key: "control + k",
-    title: "Search",
-    href: "/search",
-    logo: "/assets/svg/search.svg",
-  },
+  { id: 1, key: "1", title: "Home", href: "/" },
+  { id: 2, key: "2", title: "Projects", href: "/projects" },
+  { id: 3, key: "3", title: "About", href: "/about" },
+  { id: 4, key: "4", title: "Contact", href: "/contact" },
 ];
 
 const TechStack = {
