@@ -36,7 +36,7 @@ const bootScript = `try{if(sessionStorage.getItem("booted")||matchMedia("(prefer
 const SITE_URL = "https://sandeshlawhale.vercel.app";
 const SITE_NAME = "Sandesh Lawhale";
 const SITE_DESCRIPTION =
-  "Sandesh Lawhale is a full-stack web developer who designs and builds full-stack applications, with a growing focus on AI, LLMs and intelligent automation.";
+  "Sandesh Lawhale is a full-stack developer who builds web apps, lately with LLMs and automation built in.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

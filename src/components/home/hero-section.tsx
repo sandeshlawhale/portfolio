@@ -140,8 +140,8 @@ export default function HeroSection() {
       {/* Intro + actions */}
       <motion.div {...appear(0.8)} className="mb-7 mt-8 flex flex-col justify-between gap-6 md:mt-10 md:flex-row md:items-end">
         <p className="max-w-[36ch] text-lg leading-relaxed text-mutedText md:text-xl">
-          I design and build <span className="text-ink">Full-Stack Applications</span> with a growing focus on{" "}
-          <span className="text-ink">AI, LLM and Automation</span>.
+          I build <span className="text-ink">full-stack web apps</span>, lately with{" "}
+          <span className="text-ink">LLMs and automation</span> built in.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
