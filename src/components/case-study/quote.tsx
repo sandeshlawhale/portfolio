@@ -1,8 +1,26 @@
 import Image from "next/image";
 import type { Testimonial } from "@/types";
 
+/**
+ * The author's LinkedIn profile as a safe absolute link, or null when there isn't a usable one
+ * (empty, "N/A", a typo, or a link to some other site), so the name is then plain text.
+ */
+const linkedinHref = (raw?: string): string | null => {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    const host = url.hostname.toLowerCase();
+    const isLinkedIn = host === "linkedin.com" || host.endsWith(".linkedin.com");
+    return isLinkedIn && url.pathname.length > 1 ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
 /** One testimonial set as a large pull quote. */
 export default function Quote({ testimonial, size = "lg" }: { testimonial: Testimonial; size?: "lg" | "md" }) {
+  const linkedin = linkedinHref(testimonial.linkedinUrl);
   const who = [testimonial.role, testimonial.company].filter(Boolean).join(", ");
   return (
     <figure className="flex h-full flex-col justify-between gap-8">
@@ -38,9 +56,9 @@ export default function Quote({ testimonial, size = "lg" }: { testimonial: Testi
           </span>
         )}
         <span className="flex flex-col">
-          {testimonial.linkedinUrl ? (
+          {linkedin ? (
             <a
-              href={testimonial.linkedinUrl}
+              href={linkedin}
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium underline-offset-4 hover:text-signal hover:underline"

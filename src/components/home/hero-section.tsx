@@ -29,10 +29,11 @@ const WIPE_HIDDEN = "inset(0% 100% 0% 0% round 10px)";
 const WIPE_SHOWN = "inset(0% 0% 0% 0% round 10px)";
 const REVEAL = { duration: 0.95, ease: [0.76, 0, 0.24, 1] as const, delay: 0.45 };
 
-const FIND_ME = ["GitHub", "LinkedIn"].map((title) => ({
-  title,
-  href: MyData.socials.find((s) => s.title.toLowerCase() === title.toLowerCase())?.href ?? "#",
-}));
+// A profile without a link in MyData is left out rather than pointing at "#"
+const FIND_ME = ["GitHub", "LinkedIn"].flatMap((title) => {
+  const href = MyData.socials.find((s) => s.title.toLowerCase() === title.toLowerCase())?.href?.trim();
+  return href ? [{ title, href }] : [];
+});
 
 const track = (event: string) =>
   trackEvent({ type: "interaction", category: "hero", event, metadata: { device: getDeviceType() } });
