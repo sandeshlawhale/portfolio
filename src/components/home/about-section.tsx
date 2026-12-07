@@ -4,9 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 import Me from "../../../public/assets/me.jpg";
 import { MyData } from "@/constants/data";
-import { SKILLS } from "@/constants/skills";
 import Fadeup from "@/components/ui/fadeup";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import SectionHead from "./section-head";
 
 const FACTS: [string, string][] = [
@@ -16,16 +14,14 @@ const FACTS: [string, string][] = [
   ["Off-screen", "Gym · Sketching · Anime"],
 ];
 
-const SKILL_KEYS = ["react.js", "next.js", "typescript", "node.js", "mongodb", "tailwind", "framer motion", "figma", "langchain"];
-
 export default function AboutSection() {
   return (
     <section id="about" aria-labelledby="about-title" className="px-gutter w-full pb-[clamp(80px,12vw,160px)]">
       <SectionHead id="about-title" title="About" meta="Off-screen too" />
 
       <div className="grid gap-[clamp(24px,5vw,80px)] pt-10 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
-        {/* No fade wrapper here: it would stop the photo from sticking while the text scrolls */}
-        <figure className="relative aspect-[4/5] max-w-[420px] self-start overflow-hidden rounded-2xl md:sticky md:top-24 md:max-w-none">
+        {/* Phones: a 4:5 portrait. md+: the photo stretches to exactly the height of the text beside it */}
+        <figure className="relative aspect-[4/5] max-w-[420px] overflow-hidden rounded-2xl md:aspect-auto md:max-w-none">
           <Image
             src={Me}
             alt={`Portrait of ${MyData.name}`}
@@ -67,37 +63,6 @@ export default function AboutSection() {
           </Fadeup>
 
           <Fadeup delay={0.2}>
-            <div className="mt-8">
-              <p className="label-mono mb-3 text-mutedText">Tools I reach for</p>
-              <ul className="flex flex-wrap gap-2">
-                {SKILL_KEYS.map((key) => {
-                  const icon = SKILLS[key];
-                  if (!icon) return null;
-                  return (
-                    <li key={key}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span
-                            tabIndex={0}
-                            role="img"
-                            aria-label={key}
-                            className="grid size-10 place-items-center rounded-lg border border-line bg-surface p-2"
-                          >
-                            <Image src={icon} alt="" width={22} height={22} className="size-full object-contain" />
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="capitalize">{key}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </Fadeup>
-
-          <Fadeup delay={0.25}>
             <Link
               href="/about"
               className="mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-sm transition-colors hover:border-ink"
