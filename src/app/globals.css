@@ -416,14 +416,13 @@ body::after {
   gap: 1.5rem;
   height: 100%;
   min-height: 240px;
-  padding: clamp(20px, 2vw, 28px);
-  border: 1px solid var(--line);
-  border-radius: clamp(14px, 1.4vw, 20px);
+  padding: 22px;
+  border-radius: 14px;
   background: var(--surface);
   color: var(--ink);
-  transition: border-color 0.3s ease;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   &:hover {
-    border-color: var(--line-2);
+    transform: translateY(-4px);
   }
 }
 

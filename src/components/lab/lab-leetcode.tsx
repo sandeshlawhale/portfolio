@@ -1,34 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
-import { fetchLeetCodeData, LeetCodeProblem, LeetCodeSubmission } from "@/utils/api/leetcode";
+import type { LeetCodeStats } from "@/app/api/leetcode/route";
+import { LabCopy } from "./lab-card";
 
-const USERNAME = "sandeshlawhale";
-const CACHE_KEY = "leetcode_data";
-const CACHE_MS = 1000 * 60 * 60; // 1 hour
+const PROFILE = "https://leetcode.com/u/sandeshlawhale/";
 
-type State = { submission: LeetCodeSubmission; problem: LeetCodeProblem } | null;
-
-const isToday = (unixSeconds: string) => {
-  const d = new Date(parseInt(unixSeconds) * 1000);
-  return d.toDateString() === new Date().toDateString();
+const ago = (unixSeconds: number) => {
+  const days = Math.floor((Date.now() / 1000 - unixSeconds) / 86_400);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} days ago`;
+  return `on ${new Date(unixSeconds * 1000).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}`;
 };
 
-const DIFFICULTY: Record<string, string> = {
-  Easy: "text-[#1f9d55] day:text-[#14743d]",
-  Medium: "text-[#c98a00] day:text-[#8a5d00]",
-  Hard: "text-[#e5484d] day:text-[#b42318]",
-};
-
-/** Lab card: the latest accepted LeetCode solution (cached for an hour in localStorage). */
+/** Lab card: live LeetCode numbers (problems solved, daily streak) and the latest accepted problem. */
 export default function LabLeetCode() {
-  const [data, setData] = useState<State>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [stats, setStats] = useState<LeetCodeStats | null>(null);
+  const [failed, setFailed] = useState(false);
   const [near, setNear] = useState(false);
   const ref = useRef<HTMLAnchorElement>(null);
 
-  // Wait until the card is close to the screen before calling the (rate-limited) API
+  // Ask for the numbers only once the card is close to the screen
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -40,75 +33,54 @@ export default function LabLeetCode() {
   useEffect(() => {
     if (!near) return;
     let cancelled = false;
-    try {
-      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-      if (cached?.submission && cached?.problem) {
-        setData({ submission: cached.submission, problem: cached.problem });
-        setStatus("ready");
-        if (Date.now() - cached.timestamp < CACHE_MS) return;
-      }
-    } catch {}
-
-    fetchLeetCodeData(USERNAME)
-      .then((res) => {
-        if (cancelled) return;
-        // The API returns null when it is rate limited or down: keep any cached solve, else show the fallback
-        if (!res) return setStatus((st) => (st === "ready" ? st : "error"));
-        setData({ submission: res.submission, problem: res.problem });
-        setStatus("ready");
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...res, timestamp: Date.now() }));
-      })
-      .catch(() => !cancelled && setStatus((s) => (s === "ready" ? s : "error")));
+    fetch("/api/leetcode")
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((s: LeetCodeStats) => !cancelled && setStats(s))
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
   }, [near]);
 
-  const href = data
-    ? `https://leetcode.com/problems/${data.submission.titleSlug}/`
-    : `https://leetcode.com/u/${USERNAME}/`;
-  const solvedToday = data ? isToday(data.submission.timestamp) : false;
+  // No streak running right now: show the year's best instead of a zero
+  const onStreak = (stats?.streak ?? 0) > 0;
+  const numbers: [string, string][] = [
+    [stats ? stats.solved.toLocaleString("en-IN") : "—", "Solved"],
+    [stats ? String(onStreak ? stats.streak : stats.bestStreak) : "—", onStreak ? "Day streak" : "Best streak"],
+  ];
+
+  const note = stats?.latest
+    ? `Last solved ${stats.latest.title}, ${ago(stats.latest.timestamp)}.`
+    : stats?.lastActive
+      ? `Live from my profile. Last active ${ago(stats.lastActive)}.`
+      : failed
+      ? "Problems I solve on the side, to keep my fundamentals sharp."
+      : "Live from my LeetCode profile.";
 
   return (
-    <a ref={ref} href={href} target="_blank" rel="noopener noreferrer" className="lab-card group/card">
-      <div className="label-mono flex items-center justify-between text-mutedText">
-        <span>Latest LeetCode solve</span>
-        <ArrowUpRight className="size-4 transition-transform duration-300 group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5" aria-hidden />
-      </div>
-
-      {status === "loading" && (
-        <div className="flex flex-col gap-3" aria-hidden>
-          <span className="h-7 w-4/5 animate-pulse rounded bg-surface-2" />
-          <span className="h-4 w-2/5 animate-pulse rounded bg-surface-2" />
-        </div>
-      )}
-
-      {status === "error" && !data && (
-        <p className="font-display text-[clamp(22px,2vw,28px)] font-semibold leading-tight tracking-[-0.02em]">
-          Solving problems on LeetCode
-        </p>
-      )}
-
-      {data && (
-        <div className="flex flex-col gap-3">
-          <p
-            className="font-display text-[clamp(22px,2vw,30px)] font-semibold leading-tight tracking-[-0.02em] text-balance"
-            style={{ fontVariationSettings: '"wdth" 90' }}
-          >
-            {data.submission.title}
-          </p>
-          <p className="label-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-mutedText">
-            <span className={DIFFICULTY[data.problem.difficulty] || ""}>{data.problem.difficulty}</span>
-            {data.problem.topicTags?.slice(0, 2).map((t) => (
-              <span key={t.slug}>{t.name}</span>
-            ))}
-            <span className="inline-flex items-center gap-2">
-              {solvedToday && <span className="live-dot" aria-hidden />}
-              {solvedToday ? "Solved today" : "Solved recently"}
-            </span>
-          </p>
-        </div>
-      )}
+    <a
+      ref={ref}
+      href={stats?.profile ?? PROFILE}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="lab-card"
+      aria-busy={!stats && !failed}
+    >
+      <dl className="flex gap-7">
+        {numbers.map(([value, label]) => (
+          <div key={label} className="flex flex-col-reverse">
+            <dt className="label-mono mt-2 text-mutedText">{label}</dt>
+            <dd
+              className={`font-display text-5xl font-bold leading-none tracking-[-0.03em] tabular-nums transition-opacity duration-500 ${
+                stats ? "opacity-100" : "opacity-40"
+              }`}
+            >
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <LabCopy title="LeetCode ↗" text={note} />
       <span className="sr-only">(opens LeetCode in a new tab)</span>
     </a>
   );
