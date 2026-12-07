@@ -23,7 +23,7 @@ const SLIDE = "transform 700ms cubic-bezier(0.16, 1, 0.3, 1)";
 export default function WorkIndex({
   projects,
   title = "Work",
-  meta = `${projects.length} featured`,
+  meta,
   showAllLink = true,
   headingLevel = "h2",
 }: {
