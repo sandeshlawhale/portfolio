@@ -12,10 +12,13 @@ import { projectSlug } from "@/utils/slug";
 
 const imageOf = (p: ProjectSummary) => (typeof p.image === "string" ? p.image : "");
 const tagOf = (p: ProjectSummary) => p.category || p.quickInfo?.status || "Project";
+const SLIDE = "transform 700ms cubic-bezier(0.16, 1, 0.3, 1)";
 
 /**
  * Projects as a big index list. On devices with a fine pointer, hovering a row shows
  * its screenshot floating under the cursor; on touch screens each row shows its image inline.
+ * Moving to another row slides the next screenshot into the frame from the direction of
+ * that row: from below when moving down the list, from above when moving up.
  */
 export default function WorkIndex({
   projects,
@@ -32,6 +35,10 @@ export default function WorkIndex({
 }) {
   const peekRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  // The screenshot in the frame, and the one it replaced (null: nothing to slide from)
+  const [shown, setShown] = useState<number | null>(null);
+  const [from, setFrom] = useState<number | null>(null);
+  const reduceMotion = useRef(false);
   const target = useRef({ x: 0, y: 0 });
   const pos = useRef<{ x: number; y: number } | null>(null);
   const active = hovered !== null;
@@ -64,6 +71,26 @@ export default function WorkIndex({
     };
   }, [active]);
 
+  useEffect(() => {
+    reduceMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+
+  const enterRow = (i: number) => {
+    // When the preview was hidden, the new screenshot is simply there; otherwise it slides in
+    setFrom(hovered === null ? null : shown);
+    setShown(i);
+    setHovered(i);
+  };
+
+  /** Where a screenshot sits: above the frame, in it, or below it, and whether it slides there. */
+  const slideStyle = (i: number): React.CSSProperties => {
+    const y = shown === null || i === shown ? 0 : i < shown ? -100 : 100;
+    // Rows jumped over would sweep across the frame, so they move without animating
+    const between = from !== null && shown !== null && i > Math.min(from, shown) && i < Math.max(from, shown);
+    const animate = from !== null && !between && !reduceMotion.current;
+    return { transform: `translate3d(0, ${y}%, 0)`, transition: animate ? SLIDE : "none" };
+  };
+
   // Rows sit one level below the section heading
   const RowHeading = headingLevel === "h1" ? "h2" : "h3";
 
@@ -90,7 +117,7 @@ export default function WorkIndex({
                 href={`/projects/${projectSlug(p)}`}
                 onMouseEnter={(e) => {
                   target.current = { x: e.clientX, y: e.clientY };
-                  setHovered(i);
+                  enterRow(i);
                 }}
                 onFocus={() => setHovered(null)}
                 onClick={() =>
@@ -162,15 +189,9 @@ export default function WorkIndex({
       >
         {projects.map((p, i) =>
           imageOf(p) ? (
-            <Image
-              key={p._id}
-              src={imageOf(p)}
-              alt=""
-              fill
-              sizes="380px"
-              className="object-cover object-top transition-opacity duration-300"
-              style={{ opacity: hovered === i ? 1 : 0 }}
-            />
+            <div key={p._id} className="absolute inset-0 will-change-transform" style={slideStyle(i)}>
+              <Image src={imageOf(p)} alt="" fill sizes="380px" className="object-cover object-top" />
+            </div>
           ) : null,
         )}
         <span className="label-mono absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal px-3.5 py-2 text-on-signal">

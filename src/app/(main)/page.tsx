@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 const Home = async () => {
-  const [works, projects, testimonials] = await Promise.all([getWorks(), getFeaturedProjects(5), getTestimonials(3)]);
+  const [works, projects, testimonials] = await Promise.all([getWorks(), getFeaturedProjects(4), getTestimonials(3)]);
 
   return (
     <div className="w-full">
