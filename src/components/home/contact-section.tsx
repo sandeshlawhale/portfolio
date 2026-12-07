@@ -7,8 +7,13 @@ import { toast } from "sonner";
 import { MyData } from "@/constants/data";
 import { trackEvent, getDeviceType } from "@/utils/api/analytics";
 import Fadeup from "@/components/ui/fadeup";
+import NightSkyline from "./night-skyline";
 
-/** Closing call to action: big line, copy-email pill, link to the contact form. */
+/**
+ * Closing call to action: big line, copy-email pill, link to the contact form, and a skyline
+ * whose windows follow the time in Nagpur. The skyline stands on the section's bottom edge,
+ * which on the home page is the footer's divider line (the footer drops its top margin there).
+ */
 export default function ContactSection() {
   const [copied, setCopied] = useState(false);
 
@@ -25,7 +30,7 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="px-gutter w-full border-t border-line pt-[clamp(80px,12vw,160px)]">
+    <section id="contact" aria-labelledby="contact-title" className="px-gutter relative w-full border-t border-line pt-[clamp(80px,12vw,160px)] md:pb-24">
       <Fadeup>
         <h2
           id="contact-title"
@@ -55,6 +60,8 @@ export default function ContactSection() {
           </Link>
         </div>
       </Fadeup>
+
+      <NightSkyline className="mt-14 md:absolute md:bottom-0 md:right-[clamp(20px,4vw,56px)] md:mt-0 md:w-[min(46%,760px)]" />
     </section>
   );
 }

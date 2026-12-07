@@ -33,7 +33,8 @@ const Home = async () => {
       <LabSection />
       <ContactSection />
       <div className="px-gutter w-full">
-        <Footer />
+        {/* No gap above the footer here: its divider is the ground the contact skyline stands on */}
+        <Footer className="mt-0" />
       </div>
     </div>
   );

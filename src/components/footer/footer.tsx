@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { MyData, NavLinks } from "@/constants/data";
 import LocalTime from "@/components/home/local-time";
+import { cn } from "@/lib/utils";
 
 /** Site footer: local time · social · pages · credits. */
-const Footer = () => {
+const Footer = ({ className }: { className?: string }) => {
   return (
-    <footer className="label-mono mt-24 grid w-full grid-cols-2 gap-x-5 gap-y-8 border-t border-line pb-10 pt-5 md:grid-cols-4">
+    <footer
+      className={cn(
+        "label-mono mt-24 grid w-full grid-cols-2 gap-x-5 gap-y-8 border-t border-line pb-10 pt-5 md:grid-cols-4",
+        className
+      )}
+    >
       <div className="flex flex-col gap-1">
         <span className="text-mutedText">Local time</span>
         <LocalTime />
