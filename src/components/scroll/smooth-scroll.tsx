@@ -5,6 +5,10 @@ import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useAppContext } from "@/context/AppContext";
 
+/** The page's smooth scroller, when one is running (null with reduced motion). */
+let pageLenis: Lenis | null = null;
+export const getPageLenis = () => pageLenis;
+
 /**
  * Smooths mouse-wheel scrolling on the public pages. Touch scrolling stays native, and it
  * is off entirely when the visitor asks for reduced motion. Paused while the command menu
@@ -28,6 +32,7 @@ export default function SmoothScroll() {
             // Let lists that scroll on their own (command menu results, code blocks) keep the wheel
             prevent: (node) => node.closest?.("[cmdk-list], [role='listbox'], pre, [data-lenis-prevent]") !== null,
           });
+      pageLenis = lenis.current;
     };
     start();
     media.addEventListener("change", start);
@@ -35,6 +40,7 @@ export default function SmoothScroll() {
       media.removeEventListener("change", start);
       lenis.current?.destroy();
       lenis.current = null;
+      pageLenis = null;
     };
   }, []);
 

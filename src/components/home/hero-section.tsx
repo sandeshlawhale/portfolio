@@ -85,6 +85,7 @@ export default function HeroSection() {
 
   return (
     <section
+      id="top"
       aria-labelledby="hero-name"
       className="px-gutter relative flex min-h-[calc(100svh-4rem)] w-full flex-col pb-7 pt-6"
     >

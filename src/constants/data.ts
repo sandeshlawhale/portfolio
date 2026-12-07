@@ -53,6 +53,15 @@ const NavLinks = [
   { id: 4, key: "4", title: "Contact", href: "/contact" },
 ];
 
+/** Sections of the home page, in page order. Number keys 1–5 jump to them. */
+const SectionLinks = [
+  { id: "work", title: "Work" },
+  { id: "experience", title: "Experience" },
+  { id: "about", title: "About" },
+  { id: "lab", title: "Lab" },
+  { id: "contact", title: "Contact" },
+].map((l, i) => ({ ...l, key: String(i + 1) }));
+
 const TechStack = {
   frontend: [
     {
@@ -245,4 +254,4 @@ const Experience = [
 ];
 
 
-export { MyData, NavLinks, TechStack, MyGames, Stack, Experience };
+export { MyData, NavLinks, SectionLinks, TechStack, MyGames, Stack, Experience };

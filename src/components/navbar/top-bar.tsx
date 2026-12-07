@@ -3,16 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { SectionLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
-
-/** Sections of the home page, in page order. Number keys 1–5 jump to them. */
-const SECTION_LINKS = [
-  { id: "work", title: "Work" },
-  { id: "experience", title: "Experience" },
-  { id: "about", title: "About" },
-  { id: "lab", title: "Lab" },
-  { id: "contact", title: "Contact" },
-].map((l, i) => ({ ...l, key: String(i + 1) }));
+import { goToSection } from "@/components/scroll/go-to-section";
 
 /**
  * Fixed top bar. `mix-blend-difference` with white text keeps it legible over
@@ -41,25 +34,23 @@ const TopBar = () => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable) return;
-      const link = SECTION_LINKS.find((n) => n.key === e.key);
-      if (!link) return;
-      const target = onHome ? document.getElementById(link.id) : null;
-      if (target) target.scrollIntoView({ behavior: "smooth" });
-      else router.push(`/#${link.id}`);
+      const link = SectionLinks.find((n) => n.key === e.key);
+      if (link) goToSection(link.id, router);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [router, onHome]);
+  }, [router]);
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 px-gutter py-[18px] text-white mix-blend-difference">
-      <Link href="/" className="font-display text-xl font-extrabold tracking-[-0.02em]">
+      {/* On the home page the mark glides back up to the hero; elsewhere it goes home */}
+      <Link href={onHome ? "#top" : "/"} className="font-display text-xl font-extrabold tracking-[-0.02em]">
         SL°<span className="sr-only"> Sandesh Lawhale, home</span>
       </Link>
 
       <nav aria-label="Primary" className="hidden md:block">
         <ul className="flex items-center gap-7 text-[17px]">
-          {SECTION_LINKS.map(({ id, title, key }) => (
+          {SectionLinks.map(({ id, title, key }) => (
             <li key={id}>
               <Link
                 href={hrefFor(id)}

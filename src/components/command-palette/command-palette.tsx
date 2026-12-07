@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Fuse from "fuse.js";
+import Lenis from "lenis";
 import { toast } from "sonner";
-import { ArrowUpRight, CornerDownLeft, Copy, FileText, MoonStar, Search, SunMedium, Terminal } from "lucide-react";
+import { ArrowUp, ArrowUpRight, CornerDownLeft, Copy, FileText, MoonStar, Search, SunMedium, Terminal } from "lucide-react";
 import { searchIndex } from "@/constants/searchIndex";
-import { MyData, NavLinks } from "@/constants/data";
+import { MyData, SectionLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
 import { useShift } from "@/components/theme/use-shift";
+import { goToSection } from "@/components/scroll/go-to-section";
 import { cn } from "@/lib/utils";
 
 type Command = {
@@ -21,7 +23,8 @@ type Command = {
 };
 
 /**
- * ⌘K / Ctrl+K menu. With an empty query it is the site navigation (pages + actions);
+ * ⌘K / Ctrl+K menu. With an empty query it is the site navigation (the top bar's sections,
+ * with Home first, plus actions);
  * typing searches the site index. Arrow keys move, Enter runs, Escape closes.
  */
 export default function CommandPalette() {
@@ -32,6 +35,8 @@ export default function CommandPalette() {
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
   const fuse = useMemo(() => new Fuse(searchIndex, { keys: ["title", "content"], threshold: 0.3 }), []);
@@ -44,18 +49,26 @@ export default function CommandPalette() {
 
   const baseCommands: Command[] = useMemo(
     () => [
-      ...NavLinks.map((l) => ({
-        id: `page-${l.href}`,
+      {
+        id: "page-top",
+        group: "Pages" as const,
+        title: "Home",
+        hint: "Top",
+        icon: <ArrowUp className="size-4" aria-hidden />,
+        run: () => goToSection("top", router),
+      },
+      ...SectionLinks.map((l) => ({
+        id: `page-${l.id}`,
         group: "Pages" as const,
         title: l.title,
         hint: l.key,
         icon: <ArrowUpRight className="size-4" aria-hidden />,
-        run: () => router.push(l.href),
+        run: () => goToSection(l.id, router),
       })),
       {
         id: "copy-email",
         group: "Actions",
-        title: "Copy email address",
+        title: "Copy email",
         hint: MyData.email,
         icon: <Copy className="size-4" aria-hidden />,
         run: () => {
@@ -120,10 +133,23 @@ export default function CommandPalette() {
     if (isOpen) {
       if (!returnFocus.current) returnFocus.current = document.activeElement as HTMLElement;
       setActive(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
+      // On touch devices focusing the search box pops up the on-screen keyboard, so focus
+      // the dialog itself instead; the visitor taps the box when they want to type.
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      requestAnimationFrame(() => (touch ? dialogRef.current : inputRef.current)?.focus());
     } else {
       returnFocus.current = null;
     }
+  }, [isOpen]);
+
+  // The list glides like the main page does (same easing), unless reduced motion is on.
+  useEffect(() => {
+    const wrapper = scrollRef.current;
+    const content = listRef.current;
+    if (!isOpen || !wrapper || !content) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({ wrapper, content, autoRaf: true, lerp: 0.12 });
+    return () => lenis.destroy();
   }, [isOpen]);
 
   // Among Us easter egg: type "among us"
@@ -172,10 +198,12 @@ export default function CommandPalette() {
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Command menu"
-        className="h-fit w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-primary text-ink shadow-2xl"
+        className="h-fit w-full max-w-xl overflow-hidden rounded-2xl outline-none border border-border bg-primary text-ink shadow-2xl"
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
@@ -193,46 +221,48 @@ export default function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <kbd className="font-mono text-[11px] text-mutedText">Esc</kbd>
+          <kbd className="font-mono text-[11px] text-mutedText [@media(pointer:coarse)]:hidden">Esc</kbd>
         </div>
 
-        <ul id="cmdk-list" ref={listRef} role="listbox" aria-label="Commands" className="scrollbar max-h-[min(60vh,420px)] overflow-y-auto p-2">
-          {commands.length === 0 && (
-            <li className="px-3 py-8 text-center text-sm text-mutedText">Nothing found for “{query}”.</li>
-          )}
-          {commands.map((cmd, i) => {
-            const showHeading = cmd.group !== lastGroup;
-            lastGroup = cmd.group;
-            return (
-              <li key={cmd.id} role="presentation">
-                {showHeading && (
-                  <p className="px-3 pb-1 pt-3 font-mono text-[11px] uppercase tracking-wider text-mutedText" aria-hidden>
-                    {cmd.group}
-                  </p>
-                )}
-                <div
-                  id={`cmdk-${cmd.id}`}
-                  role="option"
-                  aria-selected={i === active}
-                  data-index={i}
-                  onMouseMove={() => setActive(i)}
-                  onClick={() => runAt(i)}
-                  className={cn(
-                    "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2",
-                    i === active ? "bg-ink/[0.07]" : ""
+        <div ref={scrollRef} className="scrollbar max-h-[min(60vh,420px)] overflow-y-auto">
+          <ul id="cmdk-list" ref={listRef} role="listbox" aria-label="Commands" className="p-2">
+            {commands.length === 0 && (
+              <li className="px-3 py-8 text-center text-sm text-mutedText">Nothing found for “{query}”.</li>
+            )}
+            {commands.map((cmd, i) => {
+              const showHeading = cmd.group !== lastGroup;
+              lastGroup = cmd.group;
+              return (
+                <li key={cmd.id} role="presentation">
+                  {showHeading && (
+                    <p className="px-3 pb-1 pt-3 font-mono text-[11px] uppercase tracking-wider text-mutedText" aria-hidden>
+                      {cmd.group}
+                    </p>
                   )}
-                >
-                  <span className="text-mutedText">{cmd.icon}</span>
-                  <span className="flex-1 truncate">{cmd.title}</span>
-                  {cmd.hint && (
-                    <span className="max-w-[45%] truncate font-mono text-[11px] text-mutedText">{cmd.hint}</span>
-                  )}
-                  {i === active && <CornerDownLeft className="size-3.5 text-mutedText" aria-hidden />}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  <div
+                    id={`cmdk-${cmd.id}`}
+                    role="option"
+                    aria-selected={i === active}
+                    data-index={i}
+                    onMouseMove={() => setActive(i)}
+                    onClick={() => runAt(i)}
+                    className={cn(
+                      "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2",
+                      i === active ? "bg-ink/[0.07]" : ""
+                    )}
+                  >
+                    <span className="text-mutedText">{cmd.icon}</span>
+                    <span className="flex-1 truncate">{cmd.title}</span>
+                    {cmd.hint && (
+                      <span className="max-w-[45%] truncate font-mono text-[11px] text-mutedText">{cmd.hint}</span>
+                    )}
+                    {i === active && <CornerDownLeft className="size-3.5 text-mutedText" aria-hidden />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </div>
   );

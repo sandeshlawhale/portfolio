@@ -1,0 +1,24 @@
+import { getPageLenis } from "./smooth-scroll";
+
+type Router = { push: (href: string) => void };
+
+/**
+ * Glide to a section of the home page ("top" is the hero). On the home page it uses the
+ * page's smooth scroller, so it feels the same as scrolling by hand; on any other page it
+ * goes to the home page and lands on the section.
+ */
+export function goToSection(id: string, router: Router) {
+  const el = window.location.pathname === "/" ? document.getElementById(id) : null;
+  if (!el) {
+    router.push(id === "top" ? "/" : `/#${id}`);
+    return;
+  }
+  const lenis = getPageLenis();
+  if (lenis) {
+    // The scroller is paused while the command menu is open; this runs as it closes.
+    lenis.start();
+    lenis.scrollTo(el, { offset: -80 });
+  } else {
+    el.scrollIntoView({ behavior: "auto" });
+  }
+}
