@@ -18,17 +18,14 @@ export const metadata: Metadata = {
 // Rebuild the page in the background at most once a minute, so admin edits show up quickly
 export const revalidate = 60;
 
-const CURRENT = ["working", "ongoing", "current"];
-
 const Home = async () => {
   const [works, projects, testimonials] = await Promise.all([getWorks(), getFeaturedProjects(5), getTestimonials(3)]);
-  const current = works.find((w) => CURRENT.includes(w.status?.toLowerCase()));
 
   return (
     <div className="w-full">
       <PageReady />
       <HeroSection />
-      <NowSection dayJob={current ? { role: current.role, company: current.company.name } : null} />
+      <NowSection />
       <WorkIndex projects={projects.map(toSummary)} />
       <ExperienceLog works={works} />
       <TestimonialsSection testimonials={testimonials} />
