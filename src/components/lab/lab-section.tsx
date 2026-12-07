@@ -1,5 +1,4 @@
 import { MyData } from "@/constants/data";
-import Fadeup from "@/components/ui/fadeup";
 import SectionHead from "@/components/home/section-head";
 import LabLeetCode from "./lab-leetcode";
 import { LabCopy } from "./lab-card";
@@ -18,15 +17,19 @@ const SOON = [
   { tag: "Coming soon", title: "Notes", text: "Short write-ups on what I learn building with LLMs." },
 ];
 
-/** Side projects and the site's hidden bits, as a 12-column bento: two wide-and-narrow rows. */
+/**
+ * Side projects and the site's hidden bits, as a 12-column bento: two wide-and-narrow rows.
+ * The cards themselves stay still: no fade-in on scroll and no lift on hover. Only a card's title
+ * links out, and that title glows in the accent colour on hover.
+ */
 export default function LabSection() {
   return (
     <section id="lab" aria-labelledby="lab-title" className="px-gutter w-full pb-[clamp(80px,12vw,160px)]">
       <SectionHead id="lab-title" title="Lab" meta="Side quests" />
 
       <div className="grid gap-3.5 pt-7 md:grid-cols-12">
-        <Fadeup className="h-full md:col-span-8">
-          <a href={MyData.retro} target="_blank" rel="noopener noreferrer" className="lab-card">
+        <div className="md:col-span-8">
+          <div className="lab-card">
             <p className="font-mono text-[13px] leading-[1.8] text-mutedText" aria-hidden>
               <span className="text-signal">{PROMPT}</span> whoami
               <br />
@@ -38,27 +41,27 @@ export default function LabSection() {
             </p>
             <LabCopy
               title="Terminal edition ↗"
+              href={MyData.retro}
               text={
                 <>
                   The whole portfolio as a shell. Type <code className="font-mono">help</code>.
                 </>
               }
             />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
-        </Fadeup>
+          </div>
+        </div>
 
-        <Fadeup delay={0.06} className="h-full md:col-span-4">
+        <div className="md:col-span-4">
           <LabLeetCode />
-        </Fadeup>
+        </div>
 
-        {SOON.map((card, i) => (
-          <Fadeup key={card.title} delay={0.12 + i * 0.06} className="h-full md:col-span-4">
+        {SOON.map((card) => (
+          <div key={card.title} className="md:col-span-4">
             <div className="lab-card">
               <span className="label-mono text-mutedText">{card.tag}</span>
               <LabCopy title={card.title} text={card.text} />
             </div>
-          </Fadeup>
+          </div>
         ))}
       </div>
     </section>

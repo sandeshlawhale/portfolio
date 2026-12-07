@@ -420,9 +420,27 @@ body::after {
   border-radius: 14px;
   background: var(--surface);
   color: var(--ink);
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  &:hover {
-    transform: translateY(-4px);
+}
+
+/* Lab LeetCode toggle: the new view rises in from below while the old one leaves through the top */
+@keyframes lab-rise-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes lab-rise-out {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
   }
 }
 

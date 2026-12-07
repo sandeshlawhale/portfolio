@@ -22,7 +22,15 @@ export type LeetCodeStats = {
   solved: number;
   streak: number;
   bestStreak: number;
-  latest: { title: string; slug: string; timestamp: number } | null;
+  latest: {
+    title: string;
+    slug: string;
+    timestamp: number;
+    /** The problem's number on LeetCode, e.g. "1" for Two Sum */
+    id: string | null;
+    difficulty: "Easy" | "Medium" | "Hard" | null;
+    topics: string[];
+  } | null;
   /** The last day with any submission (unix seconds), from the calendar */
   lastActive: number | null;
   profile: string;
@@ -59,18 +67,47 @@ function currentStreak(days: Set<number>): number {
   return streak;
 }
 
+const PROBLEM = `query problem($slug: String!) {
+  question(titleSlug: $slug) { questionFrontendId difficulty topicTags { name } }
+}`;
+
+type ProblemResponse = {
+  data?: { question: { questionFrontendId: string; difficulty: string; topicTags: { name: string }[] } | null };
+};
+
 let cache: { at: number; stats: LeetCodeStats } | null = null;
 
-async function load(): Promise<LeetCodeStats> {
+async function gql<T>(query: string, variables: Record<string, string>): Promise<T> {
   const res = await fetch("https://leetcode.com/graphql", {
     method: "POST",
     headers: { "Content-Type": "application/json", Referer: "https://leetcode.com" },
-    body: JSON.stringify({ query: QUERY, variables: { u: USERNAME } }),
+    body: JSON.stringify({ query, variables }),
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`LeetCode responded ${res.status}`);
-  const { data } = (await res.json()) as GqlResponse;
+  return (await res.json()) as T;
+}
+
+/** Number, difficulty and topics of a problem; missing details never sink the whole card. */
+type ProblemDetails = Pick<NonNullable<LeetCodeStats["latest"]>, "id" | "difficulty" | "topics">;
+
+async function problemDetails(slug: string): Promise<ProblemDetails> {
+  try {
+    const q = (await gql<ProblemResponse>(PROBLEM, { slug })).data?.question;
+    const difficulty = q?.difficulty;
+    return {
+      id: q?.questionFrontendId ?? null,
+      difficulty: difficulty === "Easy" || difficulty === "Medium" || difficulty === "Hard" ? difficulty : null,
+      topics: q?.topicTags.slice(0, 2).map((t) => t.name) ?? [],
+    };
+  } catch {
+    return { id: null, difficulty: null, topics: [] };
+  }
+}
+
+async function load(): Promise<LeetCodeStats> {
+  const { data } = await gql<GqlResponse>(QUERY, { u: USERNAME });
   const user = data?.matchedUser;
   if (!user) throw new Error("LeetCode user not found");
 
@@ -80,7 +117,14 @@ async function load(): Promise<LeetCodeStats> {
     solved: user.submitStatsGlobal.acSubmissionNum.find((s) => s.difficulty === "All")?.count ?? 0,
     streak: currentStreak(days),
     bestStreak: user.userCalendar.streak ?? 0,
-    latest: latest ? { title: latest.title, slug: latest.titleSlug, timestamp: Number(latest.timestamp) } : null,
+    latest: latest
+      ? {
+          title: latest.title,
+          slug: latest.titleSlug,
+          timestamp: Number(latest.timestamp),
+          ...(await problemDetails(latest.titleSlug)),
+        }
+      : null,
     lastActive: days.size ? Math.max(...days) : null,
     profile: `https://leetcode.com/u/${USERNAME}/`,
   };
