@@ -9,6 +9,7 @@ import { ArrowUpRight } from "lucide-react";
 import HeroPhoto from "../../../public/assets/hero.webp";
 import { MyData } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { getActiveResume } from "@/utils/api/resume";
 import { trackEvent, getDeviceType } from "@/utils/api/analytics";
 import LocalTime from "./local-time";
@@ -65,7 +66,10 @@ export default function HeroSection() {
   const reduce = useReducedMotion();
   const show = !isPageLoading;
   const [resumeUrl, setResumeUrl] = useState("");
-  const [active, setActive] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  // Phones get the reveal only: no tilt, no grayscale, no zoom, no name squeeze.
+  const isMobile = useIsMobile();
+  const active = hovered && !isMobile;
 
   useEffect(() => {
     getActiveResume()
@@ -86,36 +90,37 @@ export default function HeroSection() {
     >
       {/* Name + portrait */}
       <div className="relative">
-        {/* Portrait sits behind the name, between the two lines */}
+        {/* Phones: portrait stacked above the name. md+: it sits behind the name, between the two lines */}
         <motion.button
           type="button"
           onClick={increaseAmongUsCount}
-          onHoverStart={() => setActive(true)}
-          onHoverEnd={() => setActive(false)}
-          onFocus={() => setActive(true)}
-          onBlur={() => setActive(false)}
+          onHoverStart={() => setHovered(true)}
+          onHoverEnd={() => setHovered(false)}
+          onFocus={() => setHovered(true)}
+          onBlur={() => setHovered(false)}
           aria-label="Photo of Sandesh. Some say clicking it a few times does something."
           initial={reduce ? false : { clipPath: WIPE_HIDDEN, rotate: TILT }}
           animate={
             show || reduce
-              ? { clipPath: WIPE_SHOWN, rotate: active ? 0 : TILT, scale: active ? 1.04 : 1 }
+              ? { clipPath: WIPE_SHOWN, rotate: active || isMobile ? 0 : TILT, scale: active ? 1.04 : 1 }
               : undefined
           }
           transition={{
             clipPath: reduce ? { duration: 0 } : REVEAL,
-            rotate: reduce ? { duration: 0 } : HOVER,
+            // On phones the tilt is dropped instantly, while the wipe still hides the photo.
+            rotate: reduce || isMobile ? { duration: 0 } : HOVER,
             scale: reduce ? { duration: 0 } : HOVER,
           }}
-          className="absolute inset-x-[30%] inset-y-[8%] z-0 cursor-pointer overflow-hidden rounded-[10px]"
+          className="relative mb-6 block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[10px] md:absolute md:inset-x-[30%] md:inset-y-[8%] md:z-0 md:mb-0 md:aspect-auto md:w-auto"
         >
           <Image
             src={HeroPhoto}
             alt=""
             priority
-            sizes="40vw"
+            sizes="(min-width: 768px) 40vw, 100vw"
             placeholder="blur"
             className={`h-full w-full object-cover object-[62%_35%] transition-[filter] duration-700 ease-out-expo ${
-              active ? "grayscale-0" : "grayscale"
+              active ? "grayscale-0" : "md:grayscale"
             }`}
           />
         </motion.button>
