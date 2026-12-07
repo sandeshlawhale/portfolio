@@ -15,15 +15,36 @@ import LocalTime from "./local-time";
 
 const NAME_LINES = ["Sandesh", "Lawhale"];
 const EASE = [0.16, 1, 0.3, 1] as const;
+/** Hovering the portrait squeezes each name line toward its own edge by this much. */
+const SQUEEZE = 0.6;
+const TILT = 1.5;
+const HOVER = { duration: 0.8, ease: EASE };
+/**
+ * Portrait reveal: a wipe from left to right. The left edge stays put and the right edge
+ * opens across, on an ease-in-out curve (cubic-bezier 0.76, 0, 0.24, 1) so it starts
+ * gently, travels quickly through the middle and settles softly.
+ */
+const WIPE_HIDDEN = "inset(0% 100% 0% 0% round 10px)";
+const WIPE_SHOWN = "inset(0% 0% 0% 0% round 10px)";
+const REVEAL = { duration: 0.95, ease: [0.76, 0, 0.24, 1] as const, delay: 0.45 };
 
 const track = (event: string) =>
   trackEvent({ type: "interaction", category: "hero", event, metadata: { device: getDeviceType() } });
 
-/** Letters rise into place once the page loader has finished. */
-function SplitLine({ text, line, show }: { text: string; line: number; show: boolean }) {
+/**
+ * Letters rise into place once the page loader has finished. While the portrait is
+ * hovered the line squeezes horizontally toward its edge (left for line 0, right for line 1).
+ */
+function SplitLine({ text, line, show, squeeze }: { text: string; line: number; show: boolean; squeeze: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <span className={`block overflow-hidden pb-[0.04em] ${line === 1 ? "text-right" : ""}`} aria-hidden>
+    <motion.span
+      className={`block overflow-hidden pb-[0.04em] ${line === 1 ? "text-right" : ""}`}
+      style={{ originX: line === 1 ? 1 : 0 }}
+      animate={{ scaleX: squeeze ? SQUEEZE : 1 }}
+      transition={reduce ? { duration: 0 } : HOVER}
+      aria-hidden
+    >
       {[...text].map((ch, i) => (
         <motion.span
           key={i}
@@ -35,7 +56,7 @@ function SplitLine({ text, line, show }: { text: string; line: number; show: boo
           {ch}
         </motion.span>
       ))}
-    </span>
+    </motion.span>
   );
 }
 
@@ -44,6 +65,7 @@ export default function HeroSection() {
   const reduce = useReducedMotion();
   const show = !isPageLoading;
   const [resumeUrl, setResumeUrl] = useState("");
+  const [active, setActive] = useState(false);
 
   useEffect(() => {
     getActiveResume()
@@ -64,30 +86,47 @@ export default function HeroSection() {
     >
       {/* Name + portrait */}
       <div className="relative">
+        {/* Portrait sits behind the name, between the two lines */}
         <motion.button
           type="button"
-          {...appear(0.9)}
           onClick={increaseAmongUsCount}
+          onHoverStart={() => setActive(true)}
+          onHoverEnd={() => setActive(false)}
+          onFocus={() => setActive(true)}
+          onBlur={() => setActive(false)}
           aria-label="Photo of Sandesh. Some say clicking it a few times does something."
-          className="group relative mb-5 aspect-[4/5] w-[clamp(96px,12vw,180px)] -rotate-3 overflow-hidden rounded-[10px] md:absolute md:bottom-0 md:left-0 md:mb-0 cursor-pointer"
+          initial={reduce ? false : { clipPath: WIPE_HIDDEN, rotate: TILT }}
+          animate={
+            show || reduce
+              ? { clipPath: WIPE_SHOWN, rotate: active ? 0 : TILT, scale: active ? 1.04 : 1 }
+              : undefined
+          }
+          transition={{
+            clipPath: reduce ? { duration: 0 } : REVEAL,
+            rotate: reduce ? { duration: 0 } : HOVER,
+            scale: reduce ? { duration: 0 } : HOVER,
+          }}
+          className="absolute inset-x-[30%] inset-y-[8%] z-0 cursor-pointer overflow-hidden rounded-[10px]"
         >
           <Image
             src={HeroPhoto}
             alt=""
             priority
-            sizes="(min-width: 768px) 12vw, 96px"
+            sizes="40vw"
             placeholder="blur"
-            className="h-full w-full object-cover object-[62%_30%] grayscale transition duration-700 ease-out-expo group-hover:scale-105 group-hover:grayscale-0"
+            className={`h-full w-full object-cover object-[62%_35%] transition-[filter] duration-700 ease-out-expo ${
+              active ? "grayscale-0" : "grayscale"
+            }`}
           />
         </motion.button>
 
         <h1
           id="hero-name"
           aria-label={MyData.name}
-          className="font-display-condensed text-[23vw] font-extrabold uppercase leading-[0.8] md:tracking-[-0.02em] md:text-[clamp(72px,17.5vw,330px)]"
+          className="pointer-events-none relative z-10 font-display-condensed text-[23vw] font-extrabold uppercase leading-[0.8] md:tracking-[-0.02em] md:text-[clamp(72px,17.5vw,330px)]"
         >
           {NAME_LINES.map((t, i) => (
-            <SplitLine key={t} text={t} line={i} show={show} />
+            <SplitLine key={t} text={t} line={i} show={show} squeeze={active} />
           ))}
         </h1>
       </div>
