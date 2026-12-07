@@ -29,6 +29,11 @@ const WIPE_HIDDEN = "inset(0% 100% 0% 0% round 10px)";
 const WIPE_SHOWN = "inset(0% 0% 0% 0% round 10px)";
 const REVEAL = { duration: 0.95, ease: [0.76, 0, 0.24, 1] as const, delay: 0.45 };
 
+const FIND_ME = ["GitHub", "LinkedIn"].map((title) => ({
+  title,
+  href: MyData.socials.find((s) => s.title.toLowerCase() === title.toLowerCase())?.href ?? "#",
+}));
+
 const track = (event: string) =>
   trackEvent({ type: "interaction", category: "hero", event, metadata: { device: getDeviceType() } });
 
@@ -58,6 +63,36 @@ function SplitLine({ text, line, show, squeeze }: { text: string; line: number; 
         </motion.span>
       ))}
     </motion.span>
+  );
+}
+
+/**
+ * Easter egg: hovering (or tapping) the location, after a short pause, slides
+ * "MH, India" up and out and "You know? 🍊" up into its place. Nagpur is the Orange City.
+ */
+function BasedIn() {
+  const [on, setOn] = useState(false);
+  const swap = "transition-transform duration-500 ease-out-expo delay-0 group-hover:delay-[400ms] motion-reduce:transition-none";
+  return (
+    <button
+      type="button"
+      data-on={on}
+      onClick={() => setOn((v) => !v)}
+      onMouseLeave={() => setOn(false)}
+      className="group inline-grid cursor-default overflow-hidden text-left uppercase"
+    >
+      <span
+        className={`col-start-1 row-start-1 ${swap} group-hover:-translate-y-full group-data-[on=true]:-translate-y-full`}
+      >
+        {MyData.state}, {MyData.country}
+      </span>
+      <span
+        aria-hidden
+        className={`col-start-1 row-start-1 translate-y-full ${swap} group-hover:translate-y-0 group-data-[on=true]:translate-y-0`}
+      >
+        You know? 🍊
+      </span>
+    </button>
   );
 }
 
@@ -124,6 +159,13 @@ export default function HeroSection() {
               active ? "grayscale-0" : "md:grayscale"
             }`}
           />
+          {/* Darkens the pale sky behind "DESH" so the name stays readable; clears on hover */}
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute inset-0 hidden bg-[linear-gradient(135deg,rgb(0_0_0/0.6)_0%,rgb(0_0_0/0.3)_30%,transparent_58%)] transition-opacity duration-700 ease-out-expo md:block ${
+              active ? "opacity-0" : "opacity-100"
+            }`}
+          />
         </motion.button>
 
         <h1
@@ -138,9 +180,12 @@ export default function HeroSection() {
       </div>
 
       {/* Intro + actions */}
-      <motion.div {...appear(0.8)} className="mb-7 mt-8 flex flex-col justify-between gap-6 md:mt-10 md:flex-row md:items-end">
-        <p className="max-w-[36ch] text-lg leading-relaxed text-mutedText md:text-xl">
-          I build <span className="text-ink">full-stack web apps</span>, lately with{" "}
+      <motion.div {...appear(0.8)} className="mb-7 -mt-1 flex flex-col justify-between gap-6 md:-mt-2 md:flex-row md:items-end">
+        <p className="max-w-[36ch] text-lg leading-relaxed text-mutedText md:max-w-none md:text-xl">
+          {/* md+: always two lines, broken before "lately". Phones wrap naturally. */}
+          I build <span className="text-ink">full-stack web apps</span>,{" "}
+          <br className="hidden md:block" />
+          lately with{" "}
           <span className="text-ink">LLMs and automation</span> built in.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -170,16 +215,34 @@ export default function HeroSection() {
         {...appear(1.1)}
         className="label-mono mt-auto grid grid-cols-2 gap-x-5 gap-y-4 border-t border-line pt-4 md:grid-cols-4"
       >
-        {[
-          ["Role", "Full-stack developer"],
-          ["Focus", "AI · LLMs · Automation"],
-          ["Based in", `${MyData.state}, ${MyData.country}`],
-        ].map(([k, v]) => (
-          <div key={k} className="flex flex-col gap-1">
-            <dt className="text-mutedText">{k}</dt>
-            <dd className="text-[14px] text-ink">{v}</dd>
-          </div>
-        ))}
+        <div className="flex flex-col gap-1">
+          <dt className="text-mutedText">Stack</dt>
+          <dd className="text-[14px] text-ink">Next.js · Node · Python</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-mutedText">Find me</dt>
+          <dd className="flex flex-wrap items-center gap-x-3 text-[14px] text-ink">
+            {FIND_ME.map(({ title, href }) => (
+              <a
+                key={title}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track(`${title.toLowerCase()}_clicked`)}
+                className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+              >
+                {title}
+                <ArrowUpRight className="size-3.5" aria-hidden />
+              </a>
+            ))}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-mutedText">Based in</dt>
+          <dd className="text-[14px] text-ink">
+            <BasedIn />
+          </dd>
+        </div>
         <div className="flex flex-col gap-1">
           <dt className="text-mutedText">Local time</dt>
           <dd className="text-[14px] text-ink">
