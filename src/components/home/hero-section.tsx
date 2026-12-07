@@ -60,38 +60,10 @@ export default function HeroSection() {
   return (
     <section
       aria-labelledby="hero-name"
-      className="px-gutter relative grid min-h-[calc(100svh-4rem)] w-full grid-rows-[auto_1fr_auto] pb-7 pt-6"
+      className="px-gutter relative flex min-h-[calc(100svh-4rem)] w-full flex-col pb-7 pt-6"
     >
-      {/* Intro + actions */}
-      <motion.div {...appear(0.5)} className="flex flex-col justify-between gap-6 md:flex-row md:items-start">
-        <p className="max-w-[36ch] text-lg leading-relaxed text-mutedText md:text-xl">
-          I design and build <span className="text-ink">full-stack applications</span> with a growing focus on{" "}
-          <span className="text-ink">AI, LLMs and intelligent automation</span>.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={!resumeUrl}
-            onClick={() => {
-              track("resume_clicked");
-              window.open(resumeUrl, "_blank", "noopener");
-            }}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-sm transition-colors hover:border-ink disabled:cursor-wait disabled:opacity-60 cursor-pointer"
-          >
-            Resume / CV <ArrowUpRight className="size-4" aria-hidden />
-          </button>
-          <Link
-            href="/contact"
-            onClick={() => track("lets_talk_clicked")}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-signal px-5 text-sm font-medium text-on-signal transition-transform duration-500 ease-out-expo hover:scale-[1.03]"
-          >
-            Let&apos;s talk
-          </Link>
-        </div>
-      </motion.div>
-
       {/* Name + portrait */}
-      <div className="relative flex flex-col justify-end pt-10">
+      <div className="relative">
         <motion.button
           type="button"
           {...appear(0.9)}
@@ -120,10 +92,38 @@ export default function HeroSection() {
         </h1>
       </div>
 
+      {/* Intro + actions */}
+      <motion.div {...appear(0.8)} className="mb-7 mt-8 flex flex-col justify-between gap-6 md:mt-10 md:flex-row md:items-end">
+        <p className="max-w-[36ch] text-lg leading-relaxed text-mutedText md:text-xl">
+          I design and build <span className="text-ink">Full-Stack Applications</span> with a growing focus on{" "}
+          <span className="text-ink">AI, LLM and Automation</span>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={!resumeUrl}
+            onClick={() => {
+              track("resume_clicked");
+              window.open(resumeUrl, "_blank", "noopener");
+            }}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-sm transition-colors hover:border-ink disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+          >
+            Resume / CV <ArrowUpRight className="size-4" aria-hidden />
+          </button>
+          <Link
+            href="/contact"
+            onClick={() => track("lets_talk_clicked")}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-signal px-5 text-sm font-medium text-on-signal transition-transform duration-500 ease-out-expo hover:scale-[1.03]"
+          >
+            Let&apos;s talk
+          </Link>
+        </div>
+      </motion.div>
+
       {/* Meta row */}
       <motion.dl
         {...appear(1.1)}
-        className="label-mono mt-7 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-line pt-4 md:grid-cols-4"
+        className="label-mono mt-auto grid grid-cols-2 gap-x-5 gap-y-4 border-t border-line pt-4 md:grid-cols-4"
       >
         {[
           ["Role", "Full-stack developer"],
