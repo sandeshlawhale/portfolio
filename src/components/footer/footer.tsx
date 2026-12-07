@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { MyData, NavLinks } from "@/constants/data";
-import LocalTime from "@/components/home/local-time";
 import { cn } from "@/lib/utils";
 
-/** Site footer: local time · social · pages · credits. */
+// Every column and every row shares one rhythm: same gap, same line height
+const COLUMN = "flex flex-col gap-2";
+const ITEM = "w-fit leading-6 transition-colors hover:text-signal";
+
+/** Site footer, four equal columns: the SL° mark and copyright · social · pages · back to top. */
 const Footer = ({ className }: { className?: string }) => {
   return (
     <footer
@@ -12,33 +15,34 @@ const Footer = ({ className }: { className?: string }) => {
         className
       )}
     >
-      <div className="flex flex-col gap-1">
-        <span className="text-mutedText">Local time</span>
-        <LocalTime />
+      {/* The same mark as the top bar */}
+      <div className={COLUMN}>
+        <span className="font-display text-xl font-extrabold normal-case leading-6 tracking-[-0.02em]" aria-hidden>
+          SL°
+        </span>
+        <span className="leading-6 text-mutedText">
+          © {new Date().getFullYear()} {MyData.name}
+        </span>
       </div>
 
-      <nav aria-label="Social" className="flex flex-col gap-1">
-        <span className="text-mutedText">Social</span>
+      <nav aria-label="Social" className={COLUMN}>
         {MyData.socials.map((s) => (
-          <a key={s.title} href={s.href} target="_blank" rel="noopener noreferrer" className="w-fit py-0.5 hover:text-signal">
+          <a key={s.title} href={s.href} target="_blank" rel="noopener noreferrer" className={ITEM}>
             {s.title} ↗
           </a>
         ))}
       </nav>
 
-      <nav aria-label="Footer" className="flex flex-col gap-1">
-        <span className="text-mutedText">Site</span>
+      <nav aria-label="Footer" className={COLUMN}>
         {NavLinks.map((l) => (
-          <Link key={l.href} href={l.href} className="w-fit py-0.5 hover:text-signal">
+          <Link key={l.href} href={l.href} className={ITEM}>
             {l.title}
           </Link>
         ))}
       </nav>
 
-      <div className="flex flex-col gap-1">
-        <span className="text-mutedText">© {new Date().getFullYear()} {MyData.name}</span>
-        <span className="normal-case tracking-normal text-mutedText">Inspired by Ultra &amp; ramxcodes</span>
-        <a href="#content" className="w-fit py-0.5 hover:text-signal">
+      <div className={COLUMN}>
+        <a href="#content" className={ITEM}>
           Back to top ↑
         </a>
       </div>
