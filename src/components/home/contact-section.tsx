@@ -29,7 +29,7 @@ export default function ContactSection() {
       <Fadeup>
         <h2
           id="contact-title"
-          className="font-display-condensed mb-10 text-[clamp(52px,10vw,180px)] font-bold uppercase leading-[0.86] tracking-[-0.045em]"
+          className="font-display-condensed mb-10 text-[clamp(52px,10vw,180px)] font-bold uppercase leading-[0.86] md:tracking-[-0.015em] md:[--word-gap:0.02em]"
         >
           Got an idea?
           <br />

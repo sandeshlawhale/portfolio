@@ -40,7 +40,7 @@ export default function NotFoundView() {
           </p>
         </div>
 
-        <h1 className="font-display-condensed text-[clamp(64px,13vw,240px)] font-bold uppercase leading-[0.84] tracking-[-0.05em]">
+        <h1 className="font-display-condensed text-[clamp(64px,13vw,240px)] font-bold uppercase leading-[0.84]">
           Page not
           <br />
           <span className="text-signal">found.</span>

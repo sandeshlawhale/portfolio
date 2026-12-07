@@ -167,6 +167,9 @@ body::after {
   .font-display-condensed {
     font-family: var(--font-display);
     font-variation-settings: "wdth" 75, "opsz" 96;
+    /* Bold condensed glyphs touch at negative tracking; keep a hairline of air between them */
+    letter-spacing: var(--tw-tracking, 0.012em); /* a tracking-* class on the element still wins */
+    word-spacing: var(--word-gap, 0.08em);
   }
 }
 

@@ -46,7 +46,7 @@ export default function CaseHero({
       </motion.div>
 
       <h1
-        className="font-display-condensed mt-[clamp(32px,6vw,72px)] text-[clamp(56px,11vw,210px)] font-bold uppercase leading-[0.86] tracking-[-0.045em] text-balance"
+        className="font-display-condensed mt-[clamp(32px,6vw,72px)] text-[clamp(56px,11vw,210px)] font-bold uppercase leading-[0.86] text-balance"
         aria-label={project.name}
       >
         {words.map((word, i) => (

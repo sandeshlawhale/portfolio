@@ -112,7 +112,7 @@ export default function HeroSection() {
         <h1
           id="hero-name"
           aria-label={MyData.name}
-          className="font-display-condensed text-[23vw] font-extrabold uppercase leading-[0.8] tracking-[-0.045em] md:text-[clamp(72px,17.5vw,330px)]"
+          className="font-display-condensed text-[23vw] font-extrabold uppercase leading-[0.8] md:tracking-[-0.02em] md:text-[clamp(72px,17.5vw,330px)]"
         >
           {NAME_LINES.map((t, i) => (
             <SplitLine key={t} text={t} line={i} show={show} />

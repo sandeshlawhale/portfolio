@@ -14,7 +14,7 @@ export default function NextProject({ project }: { project: Project }) {
     >
       <span className="label-mono text-mutedText">Next project</span>
       <span className="mt-4 flex items-end justify-between gap-6">
-        <span className="font-display-condensed relative z-10 text-[clamp(48px,9vw,168px)] font-bold uppercase leading-[0.86] tracking-[-0.045em] transition-colors duration-500 group-hover/next:text-signal">
+        <span className="font-display-condensed relative z-10 text-[clamp(48px,9vw,168px)] font-bold uppercase leading-[0.86] transition-colors duration-500 group-hover/next:text-signal">
           {project.name}
         </span>
         <span

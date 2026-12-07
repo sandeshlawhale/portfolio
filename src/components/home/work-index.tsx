@@ -19,7 +19,7 @@ const tagOf = (p: ProjectSummary) => p.category || p.quickInfo?.status || "Proje
  */
 export default function WorkIndex({
   projects,
-  title = "Selected work",
+  title = "Work",
   meta = `${projects.length} featured`,
   showAllLink = true,
   headingLevel = "h2",

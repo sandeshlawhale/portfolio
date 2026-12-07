@@ -17,7 +17,7 @@ export default function SectionHead({
       <div className="flex items-end justify-between gap-5 border-b border-line pb-5">
         <Heading
           id={id}
-          className="font-display-condensed text-[clamp(40px,6vw,96px)] font-bold uppercase leading-[0.9] tracking-[-0.04em]"
+          className="font-display-condensed text-[clamp(40px,6vw,96px)] font-bold uppercase leading-[0.9]"
         >
           {title}
         </Heading>

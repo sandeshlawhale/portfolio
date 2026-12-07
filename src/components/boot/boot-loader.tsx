@@ -124,7 +124,7 @@ export default function BootLoader() {
             <span className="label-mono text-mutedText">systemctl start portfolio</span>
             <span
               ref={counter}
-              className="font-display-condensed text-[clamp(96px,20vw,320px)] font-bold leading-[0.8] tracking-[-0.05em] tabular-nums"
+              className="font-display-condensed text-[clamp(96px,20vw,320px)] font-bold leading-[0.8] tabular-nums"
             >
               00
             </span>
