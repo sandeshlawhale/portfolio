@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MyData, SectionLinks } from "@/constants/data";
 import { cn } from "@/lib/utils";
+import FooterMark from "./footer-mark";
 
 // Every column and every row shares one rhythm: same gap, same line height
 const COLUMN = "flex flex-col gap-2";
@@ -20,9 +21,7 @@ const Footer = ({ className }: { className?: string }) => {
     >
       {/* The same mark as the top bar */}
       <div className={COLUMN}>
-        <span className="font-display text-xl font-extrabold normal-case leading-6 tracking-[-0.02em]" aria-hidden>
-          SL°
-        </span>
+        <FooterMark />
         <span className="leading-6 text-mutedText">
           © {new Date().getFullYear()} {MyData.name}
         </span>
