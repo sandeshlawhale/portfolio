@@ -10,6 +10,31 @@ const TOPICS: Record<string, string> = {
     hi: "Just saying hi",
 };
 
+/*
+ * Spam guards. A bot that fills the hidden "hp" field, or sends the form faster than a person
+ * could type it, gets a normal "sent" answer but no email goes out. Each visitor can also send
+ * only a few messages an hour. The count lives in this server instance's memory, so it is a
+ * speed bump rather than a hard limit, which is enough for a contact form.
+ */
+const MIN_FILL_MS = 2000;
+const LIMIT = 5;
+const WINDOW_MS = 60 * 60 * 1000;
+const sends = new Map<string, number[]>();
+
+function overLimit(ip: string) {
+    const now = Date.now();
+    const recent = (sends.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+    if (recent.length >= LIMIT) {
+        sends.set(ip, recent);
+        return true;
+    }
+    recent.push(now);
+    sends.set(ip, recent);
+    // Forget visitors who have gone quiet, so the map stays small
+    if (sends.size > 500) for (const [k, v] of sends) if (v.every((t) => now - t >= WINDOW_MS)) sends.delete(k);
+    return false;
+}
+
 /** What visitors type goes into an HTML email, so it is escaped first. */
 const escape = (value: string) =>
     value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -23,6 +48,12 @@ export async function POST(req: NextRequest) {
         // Optional: older clients send no topic
         const topic = typeof body.topic === "string" ? TOPICS[body.topic] : undefined;
 
+        // Looks like a bot: answer as if it worked, send nothing
+        const tooFast = typeof body.elapsed === "number" && body.elapsed < MIN_FILL_MS;
+        if ((typeof body.hp === "string" && body.hp.trim() !== "") || tooFast) {
+            return NextResponse.json({ success: true, message: "Email sent successfully!" }, { status: 200 });
+        }
+
         if (!name || !email || !message) {
             return NextResponse.json(
                 { success: false, message: "Missing required fields" },
@@ -34,6 +65,14 @@ export async function POST(req: NextRequest) {
             return NextResponse.json(
                 { success: false, message: "Please check your email address and message." },
                 { status: 400 }
+            );
+        }
+
+        const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+        if (overLimit(ip)) {
+            return NextResponse.json(
+                { success: false, message: "That's a lot of messages for one hour. Please try again later." },
+                { status: 429 }
             );
         }
 

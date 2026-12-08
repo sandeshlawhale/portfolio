@@ -19,8 +19,13 @@ const TOPICS = [
 type Field = "name" | "email" | "message";
 type Values = Record<Field, string>;
 
+const FIELDS: Field[] = ["name", "email", "message"];
+const LABELS: Record<Field, string> = { name: "Your name", email: "Email", message: "Tell me about it" };
 const MAX = 2000;
+const NEAR_MAX = 1800;
 const EMPTY: Values = { name: "", email: "", message: "" };
+/** Unsent messages are kept in this browser until they are sent or cleared. */
+const DRAFT_KEY = "contact-draft";
 
 const RULES: Record<Field, (v: string) => string> = {
   name: (v) => (v.trim() ? "" : "Tell me who you are."),
@@ -33,10 +38,17 @@ const RULES: Record<Field, (v: string) => string> = {
   message: (v) => (v.trim().length >= 10 ? "" : "A few more words, please (10 characters or more)."),
 };
 
+const track = (event: string) =>
+  trackEvent({ type: "interaction", category: "contact", event, metadata: { device: getDeviceType() } });
+
 /**
- * The contact form: name, email, a topic and the message. Errors show under their own field
- * once it has been left or the form is sent. After sending, the form gives way to a "Sent."
- * note that says when a reply is likely, from the current shift.
+ * The contact form: name, email, a topic and the message.
+ * - Errors show under their own field once it has been left; a failed send also lists them in a
+ *   summary at the top, which takes focus and links to each field.
+ * - What's typed is kept as a draft in this browser, so leaving the page loses nothing.
+ * - Ctrl/⌘ + Enter in the message sends it.
+ * - A hidden field and the time taken to fill the form help the server spot bots.
+ * After sending, the form gives way to a "Sent." note that says when a reply is likely.
  */
 export default function ContactForm() {
   const reduce = useReducedMotion();
@@ -45,19 +57,67 @@ export default function ContactForm() {
   const [topic, setTopic] = useState<string>(TOPICS[0].value);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
+  const [showSummary, setShowSummary] = useState(false);
+  const [announce, setAnnounce] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [sentTo, setSentTo] = useState({ name: "", email: "" });
+  const [draft, setDraft] = useState<"none" | "restored" | "saved">("none");
+  const [mod, setMod] = useState("Ctrl");
+  const startedAt = useRef(0);
+  const honeypot = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+
+  // On mount: the platform's shortcut key, the start time, and any unsent draft
+  useEffect(() => {
+    startedAt.current = Date.now();
+    if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setMod("⌘");
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (saved && (saved.name || saved.email || saved.message)) {
+        setValues({ name: saved.name || "", email: saved.email || "", message: saved.message || "" });
+        if (TOPICS.some((t) => t.value === saved.topic)) setTopic(saved.topic);
+        setDraft("restored");
+        // The typing happened on an earlier visit, so a quick send now is still a person
+        startedAt.current = 0;
+      }
+    } catch {}
+  }, []);
+
+  // Keep the draft up to date while typing (a moment after the last key)
+  useEffect(() => {
+    if (status !== "idle") return;
+    const empty = !values.name && !values.email && !values.message;
+    const id = setTimeout(() => {
+      try {
+        if (empty) {
+          localStorage.removeItem(DRAFT_KEY);
+          setDraft("none");
+        } else {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...values, topic }));
+          setDraft((d) => (d === "restored" ? d : "saved"));
+        }
+      } catch {}
+    }, 400);
+    return () => clearTimeout(id);
+  }, [values, topic, status]);
 
   useEffect(() => {
     if (status === "sent") sentRef.current?.focus({ preventScroll: true });
   }, [status]);
 
+  const bad = FIELDS.filter((f) => errors[f]);
+  // The summary only lists what is still wrong; it goes once everything is fixed
+  useEffect(() => {
+    if (showSummary && bad.length === 0) setShowSummary(false);
+  }, [showSummary, bad.length]);
+
   const check = (field: Field, value: string) => {
     const msg = RULES[field](value);
     setErrors((e) => ({ ...e, [field]: msg }));
-    return !msg;
+    return msg;
   };
 
   const change = (field: Field) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -69,49 +129,80 @@ export default function ContactForm() {
   const blur = (field: Field) => () => {
     if (values[field] || touched[field]) {
       setTouched((t) => ({ ...t, [field]: true }));
-      check(field, values[field]);
+      const msg = check(field, values[field]);
+      // Screen readers hear the new error once, from a single live region
+      if (msg && msg !== errors[field]) setAnnounce(`${LABELS[field]}: ${msg}`);
     }
+  };
+
+  const goTo = (field: Field) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    const el = document.getElementById(`contact-${field}`);
+    el?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    el?.focus({ preventScroll: true });
+  };
+
+  const clearDraft = () => {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {}
+    setValues(EMPTY);
+    setTopic(TOPICS[0].value);
+    setErrors({});
+    setTouched({});
+    setShowSummary(false);
+    setDraft("none");
+    nameRef.current?.focus();
   };
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status === "sending") return;
-    const fields: Field[] = ["name", "email", "message"];
-    const next = Object.fromEntries(fields.map((f) => [f, RULES[f](values[f])])) as Record<Field, string>;
+    const next = Object.fromEntries(FIELDS.map((f) => [f, RULES[f](values[f])])) as Record<Field, string>;
     setErrors(next);
     setTouched({ name: true, email: true, message: true });
-    const firstBad = fields.find((f) => next[f]);
-    if (firstBad) {
-      document.getElementById(`contact-${firstBad}`)?.focus();
+    if (FIELDS.some((f) => next[f])) {
+      setShowSummary(true);
+      requestAnimationFrame(() => summaryRef.current?.focus());
       return;
     }
 
     setStatus("sending");
-    trackEvent({
-      type: "interaction",
-      category: "contact",
-      event: "contact_form_submitted",
-      metadata: { device: getDeviceType() },
-    });
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, topic }),
+        body: JSON.stringify({
+          ...values,
+          topic,
+          hp: honeypot.current?.value ?? "",
+          elapsed: Date.now() - startedAt.current,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "The message didn't go through.");
-      setSentTo({
-        name: values.name.trim().split(/\s+/)[0],
-        email: values.email.trim(),
-      });
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
+      setDraft("none");
+      setSentTo({ name: values.name.trim().split(/\s+/)[0], email: values.email.trim() });
       setStatus("sent");
+      track("contact_form_sent");
     } catch (err) {
       setStatus("idle");
+      track("contact_form_failed");
       toast.error(err instanceof Error ? err.message : "Something went wrong.", {
-        description: "Please try again, or copy the email address instead.",
+        description: "Your message is saved here. Try again, or copy the email address instead.",
       });
     }
+  };
+
+  // Ctrl/⌘ + Enter sends; plain Enter is a new line. Never while an IME is composing text.
+  const shortcut = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (e.nativeEvent.isComposing || e.repeat) return;
+    formRef.current?.requestSubmit();
   };
 
   const again = () => {
@@ -119,7 +210,9 @@ export default function ContactForm() {
     setTopic(TOPICS[0].value);
     setErrors({});
     setTouched({});
+    setShowSummary(false);
     setStatus("idle");
+    startedAt.current = Date.now();
     requestAnimationFrame(() => nameRef.current?.focus());
   };
 
@@ -168,23 +261,28 @@ export default function ContactForm() {
     );
   }
 
-  const field = (name: Field, label: string, input: React.ReactNode) => (
+  const length = values.message.length;
+
+  const field = (name: Field, input: React.ReactNode, aside?: React.ReactNode) => (
     <div className="float-field" data-invalid={errors[name] ? "" : undefined}>
       {input}
-      <label htmlFor={`contact-${name}`}>{label}</label>
+      <label htmlFor={`contact-${name}`}>{LABELS[name]}</label>
       <span className="float-line" aria-hidden />
-      <span
-        id={`contact-${name}-error`}
-        className={`block min-h-[22px] pt-1.5 text-sm text-[var(--danger)] transition-opacity duration-300 ${
-          errors[name] ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        {errors[name]}
-      </span>
+      <div className="flex min-h-[26px] items-start justify-between gap-4 pt-1.5">
+        <span
+          id={`contact-${name}-error`}
+          className={`text-sm text-[var(--danger)] transition-opacity duration-300 ${
+            errors[name] ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          {errors[name]}
+        </span>
+        {aside}
+      </div>
     </div>
   );
 
-  const aria = (name: Field) => ({
+  const props = (name: Field) => ({
     id: `contact-${name}`,
     name,
     placeholder: " ",
@@ -194,22 +292,77 @@ export default function ContactForm() {
     "aria-invalid": errors[name] ? true : undefined,
     "aria-describedby": `contact-${name}-error`,
     disabled: status === "sending",
+    required: true,
   });
 
   return (
     <>
       {/* Only above the form: once sent, the "Sent." note stands on its own */}
-      <p id="form-title" className="label-mono mb-[18px] text-mutedText">
-        Write a message
+      <div className="mb-[18px] flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p id="form-title" className="label-mono text-mutedText">
+          Write a message <span className="text-[var(--field-line)]">·</span> All fields needed
+        </p>
+        {draft !== "none" && (
+          <p className="label-mono flex items-baseline gap-2 text-mutedText">
+            {draft === "restored" ? "Draft restored" : "Draft saved"}
+            <span aria-hidden className="text-[var(--field-line)]">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="cursor-pointer uppercase underline decoration-[var(--field-line)] underline-offset-4 transition-colors hover:text-ink"
+            >
+              Clear
+            </button>
+          </p>
+        )}
+      </div>
+
+      {/* Errors found on blur are read out here, once */}
+      <p className="sr-only" aria-live="polite">
+        {announce}
       </p>
-      <form onSubmit={submit} noValidate aria-labelledby="form-title" className="grid gap-2">
+
+      {/* After a failed send: what to fix, each item a link to its field */}
+      {showSummary && bad.length > 0 && (
+        <div
+          ref={summaryRef}
+          role="alert"
+          tabIndex={-1}
+          aria-labelledby="contact-errors-title"
+          className="mb-6 border-t-2 border-[var(--danger)] pt-4 outline-none"
+        >
+          <p id="contact-errors-title" className="label-mono text-[var(--danger)]">
+            {bad.length === 1 ? "1 thing to fix" : `${bad.length} things to fix`}
+          </p>
+          <ul className="mt-2.5 flex flex-col gap-1.5 text-[15px]">
+            {bad.map((f) => (
+              <li key={f}>
+                <a
+                  href={`#contact-${f}`}
+                  onClick={goTo(f)}
+                  data-no-transition
+                  className="underline decoration-[var(--field-line)] underline-offset-4 transition-colors hover:decoration-ink"
+                >
+                  {LABELS[f]}: {errors[f]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <form ref={formRef} onSubmit={submit} noValidate aria-labelledby="form-title" className="grid gap-2">
+        {/* Bots fill every field; people never see this one */}
+        <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label htmlFor="contact-hp">Leave this empty</label>
+          <input ref={honeypot} id="contact-hp" name="hp_note" type="text" tabIndex={-1} autoComplete="off" />
+        </div>
+
         <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-          {field("name", "Your name", <input {...aria("name")} ref={nameRef} autoComplete="name" required />)}
-          {field(
-            "email",
-            "Email",
-            <input {...aria("email")} type="email" inputMode="email" autoComplete="email" required />,
-          )}
+          {field("name", <input {...props("name")} ref={nameRef} autoComplete="name" />)}
+          {field("email", <input {...props("email")} type="email" inputMode="email" autoComplete="email" />)}
         </div>
 
         <fieldset className="mb-1.5 mt-2">
@@ -234,20 +387,23 @@ export default function ContactForm() {
           </div>
         </fieldset>
 
-        <div className="relative">
-          {field("message", "Tell me about it", <textarea {...aria("message")} rows={4} maxLength={MAX} required />)}
+        {field(
+          "message",
+          <textarea {...props("message")} rows={4} maxLength={MAX} onKeyDown={shortcut} />,
           <span
-            aria-hidden
-            className="label-mono pointer-events-none absolute bottom-9 right-0 text-[11.5px] text-[var(--ink-faint)]"
+            className={`label-mono shrink-0 tabular-nums transition-colors ${
+              length >= NEAR_MAX ? "text-signal" : "text-mutedText"
+            }`}
           >
-            {values.message.length} / {MAX}
-          </span>
-        </div>
+            {length >= NEAR_MAX ? `${MAX - length} left` : `${length} / ${MAX}`}
+          </span>,
+        )}
 
         <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
           <button
             type="submit"
             aria-busy={status === "sending"}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
             className="group/send relative inline-flex min-h-16 cursor-pointer items-center gap-3.5 overflow-hidden rounded-full bg-ink py-2.5 pl-7 pr-3 text-lg font-medium text-bg aria-busy:cursor-progress"
           >
             <span className="relative inline-block h-[1.6em] overflow-hidden">
@@ -277,7 +433,13 @@ export default function ContactForm() {
               />
             )}
           </button>
-          <span className="label-mono text-mutedText">No spam, no newsletter</span>
+          <div className="label-mono flex flex-col gap-1 text-mutedText sm:items-end">
+            {/* Keyboards only: phones have no Ctrl/⌘ key */}
+            <span className="hidden [@media(pointer:fine)]:inline" aria-hidden>
+              <kbd className="font-mono">{mod}</kbd> + <kbd className="font-mono">Enter</kbd> to send
+            </span>
+            <span>No spam, no newsletter</span>
+          </div>
         </div>
       </form>
     </>

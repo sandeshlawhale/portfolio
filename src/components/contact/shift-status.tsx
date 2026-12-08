@@ -8,7 +8,7 @@ export default function ShiftStatus() {
   const s = shift ? SHIFTS[shift] : null;
 
   return (
-    <div className="mt-10 min-h-[164px] border-t border-line pt-5" aria-live="polite">
+    <div className="mt-8 min-h-[138px] border-t border-line pt-5" aria-live="polite">
       {s && (
         <div key={shift} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
           <span className="label-mono flex items-center gap-2.5 text-ink">
