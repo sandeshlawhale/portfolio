@@ -3,6 +3,7 @@ import {
   createContext,
   Dispatch,
   SetStateAction,
+  useCallback,
   useContext,
   useState,
 } from "react";
@@ -21,6 +22,8 @@ interface AppContextType {
   setLoadingProgress: (progress: number) => void;
   setDataLoaded: (loaded: boolean) => void;
   finishPageLoading: () => void;
+  /** Hold page entrances (and the smooth scroller) while a page transition covers the screen. */
+  startPageLoading: () => void;
 }
 
 const defaultContext: AppContextType = {
@@ -37,6 +40,7 @@ const defaultContext: AppContextType = {
   setLoadingProgress: () => { },
   setDataLoaded: () => { },
   finishPageLoading: () => { },
+  startPageLoading: () => { },
 };
 
 const AppContext = createContext<AppContextType>(defaultContext);
@@ -70,9 +74,8 @@ export const AppContextProvider = ({
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [dataLoaded, setDataLoaded] = useState(false);
 
-  const finishPageLoading = () => {
-    setIsPageLoading(false);
-  };
+  const finishPageLoading = useCallback(() => setIsPageLoading(false), []);
+  const startPageLoading = useCallback(() => setIsPageLoading(true), []);
 
   const value: AppContextType = {
     isOpen,
@@ -88,6 +91,7 @@ export const AppContextProvider = ({
     setLoadingProgress,
     setDataLoaded,
     finishPageLoading,
+    startPageLoading,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -26,12 +26,15 @@ export default function WorkIndex({
   meta,
   showAllLink = true,
   headingLevel = "h2",
+  showHead = true,
 }: {
   projects: ProjectSummary[];
   title?: string;
   meta?: string;
   showAllLink?: boolean;
   headingLevel?: "h1" | "h2";
+  /** Off when the page's own heading already introduces the list. */
+  showHead?: boolean;
 }) {
   const peekRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -99,15 +102,11 @@ export default function WorkIndex({
   return (
     <section
       id="work"
-      aria-labelledby="work-title"
+      aria-labelledby={showHead ? "work-title" : undefined}
+      aria-label={showHead ? undefined : title}
       className="px-gutter w-full pb-[clamp(80px,12vw,160px)]"
     >
-      <SectionHead
-        id="work-title"
-        title={title}
-        meta={meta}
-        as={headingLevel}
-      />
+      {showHead && <SectionHead id="work-title" title={title} meta={meta} as={headingLevel} />}
 
       <ul className="group/rows" onMouseLeave={() => setHovered(null)}>
         {projects.map((p, i) => (

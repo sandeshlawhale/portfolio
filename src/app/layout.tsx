@@ -9,6 +9,7 @@ import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import BootLoader from "@/components/boot/boot-loader";
 import ThemeProvider from "@/components/theme/theme-provider";
 import MotionProvider from "@/components/motion/motion-provider";
+import PageTransition from "@/components/transition/page-transition";
 
 // Display face: variable width + optical size for the big condensed headings
 const bricolage = Bricolage_Grotesque({
@@ -113,6 +114,7 @@ export default function RootLayout({
               <BootLoader />
               <AnalyticsTracker />
               {children}
+              <PageTransition />
               <LazyGlobals />
               <Toaster />
             </AppContextProvider>

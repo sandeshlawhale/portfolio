@@ -5,6 +5,7 @@ import SideTitle from "@/components/title/side-title";
 import Fadeup from "@/components/ui/fadeup";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { navigate } from "@/components/transition/page-transition";
 
 const About = () => {
   const router = useRouter();
@@ -137,7 +138,7 @@ const About = () => {
               I&apos;m always open to collaborating on interesting ideas, learning from talented people, and taking on projects that challenge me to become better. If you want to chat or collaborate,{" "}
               <span
                 className="text-signal hover:text-ink transition-colors ease-in duration-200 cursor-pointer font-semibold underline decoration-dashed decoration-1"
-                onClick={() => router.push("/contact")}
+                onClick={() => navigate("/contact", router)}
               >
                 let&apos;s connect!
               </span>

@@ -11,6 +11,7 @@ import { MyData, SectionLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
 import { useShift } from "@/components/theme/use-shift";
 import { goToSection } from "@/components/scroll/go-to-section";
+import { navigate } from "@/components/transition/page-transition";
 import { cn } from "@/lib/utils";
 
 type Command = {
@@ -106,7 +107,7 @@ export default function CommandPalette() {
       title: item.title,
       hint: item.content,
       icon: <FileText className="size-4" aria-hidden />,
-      run: () => router.push(item.href),
+      run: () => navigate(item.href, router),
     }));
     return [...matchingBase, ...results];
   }, [query, baseCommands, fuse, router]);

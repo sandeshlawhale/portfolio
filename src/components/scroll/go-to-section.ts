@@ -1,4 +1,5 @@
 import { getPageLenis } from "./smooth-scroll";
+import { navigate } from "@/components/transition/page-transition";
 
 type Router = { push: (href: string) => void };
 
@@ -10,7 +11,7 @@ type Router = { push: (href: string) => void };
 export function goToSection(id: string, router: Router) {
   const el = window.location.pathname === "/" ? document.getElementById(id) : null;
   if (!el) {
-    router.push(id === "top" ? "/" : `/#${id}`);
+    navigate(id === "top" ? "/" : `/#${id}`, router);
     return;
   }
   const lenis = getPageLenis();

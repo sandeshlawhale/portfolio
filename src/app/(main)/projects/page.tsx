@@ -6,6 +6,7 @@ import { projectSlug } from "@/utils/slug";
 import WorkIndex from "@/components/home/work-index";
 import Footer from "@/components/footer/footer";
 import PageReady from "@/components/home/page-ready";
+import PageHead from "@/components/page/page-head";
 
 export const revalidate = 60;
 
@@ -29,15 +30,23 @@ export default async function ProjectsPage({ searchParams }: Props) {
   return (
     <>
       <PageReady />
-      <div className="w-full pt-[clamp(24px,5vw,64px)]">
+      <div className="w-full">
+        <PageHead
+          title="All work"
+          kicker="Index"
+          meta={`${String(projects.length).padStart(2, "0")} ${projects.length === 1 ? "project" : "projects"}`}
+          intro="Web apps, AI products and a few mobile apps. Each one opens into the story of how it was built."
+        />
         {projects.length > 0 ? (
-          <WorkIndex
-            projects={projects.map(toSummary)}
-            title="All work"
-            meta={`${projects.length} ${projects.length === 1 ? "project" : "projects"}`}
-            showAllLink={false}
-            headingLevel="h1"
-          />
+          <div className="pt-[clamp(40px,6vw,88px)]">
+            <WorkIndex
+              projects={projects.map(toSummary)}
+              title="All work"
+              showAllLink={false}
+              headingLevel="h1"
+              showHead={false}
+            />
+          </div>
         ) : (
           <p className="px-gutter py-32 text-center text-mutedText">No projects to show yet.</p>
         )}
