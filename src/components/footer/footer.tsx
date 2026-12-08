@@ -1,17 +1,20 @@
 import Link from "next/link";
-import { MyData, NavLinks } from "@/constants/data";
+import { MyData, SectionLinks } from "@/constants/data";
 import { cn } from "@/lib/utils";
 
 // Every column and every row shares one rhythm: same gap, same line height
 const COLUMN = "flex flex-col gap-2";
+
+// The home page sections the footer points to (the Lab stays a home page discovery)
+const PAGES = SectionLinks.filter((l) => l.id !== "lab");
 const ITEM = "w-fit leading-6 transition-colors hover:text-signal";
 
-/** Site footer, four equal columns: the SL° mark and copyright · social · pages · back to top. */
+/** Site footer, four columns spread edge to edge: the SL° mark and copyright · social · sections · back to top. */
 const Footer = ({ className }: { className?: string }) => {
   return (
     <footer
       className={cn(
-        "label-mono mt-24 grid w-full grid-cols-2 gap-x-5 gap-y-8 border-t border-line pb-10 pt-5 md:grid-cols-4",
+        "label-mono mt-24 grid w-full grid-cols-2 gap-x-5 gap-y-8 border-t border-line pb-10 pt-5 md:flex md:justify-between",
         className
       )}
     >
@@ -34,8 +37,8 @@ const Footer = ({ className }: { className?: string }) => {
       </nav>
 
       <nav aria-label="Footer" className={COLUMN}>
-        {NavLinks.map((l) => (
-          <Link key={l.href} href={l.href} className={ITEM}>
+        {PAGES.map((l) => (
+          <Link key={l.id} href={`/#${l.id}`} className={ITEM}>
             {l.title}
           </Link>
         ))}

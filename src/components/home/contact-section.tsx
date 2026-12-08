@@ -30,7 +30,7 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="px-gutter relative w-full border-t border-line pt-[clamp(80px,12vw,160px)] md:pb-24">
+    <section id="contact" aria-labelledby="contact-title" className="px-gutter relative w-full md:pb-24">
       <Fadeup>
         <h2
           id="contact-title"

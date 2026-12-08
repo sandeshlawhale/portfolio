@@ -24,7 +24,7 @@ export default function NowSection() {
     cn("transition-[color,opacity] duration-700", active ? "text-ink" : "text-mutedText opacity-60");
 
   return (
-    <section aria-label="What I do now" className="px-gutter grid w-full gap-6 py-[clamp(96px,16vw,200px)] md:grid-cols-[1fr_7fr]">
+    <section aria-label="What I do now" className="px-gutter grid w-full gap-6 pb-[clamp(120px,18vw,240px)] pt-[calc(clamp(120px,18vw,240px)-28px)] md:grid-cols-[1fr_7fr]">
       <Fadeup>
         <span className="label-mono text-mutedText">(Now)</span>
       </Fadeup>
