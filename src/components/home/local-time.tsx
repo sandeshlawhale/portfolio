@@ -11,7 +11,7 @@ const format = () =>
   }).format(new Date());
 
 /** Sandesh's local time (IST) with a live dot. Renders after mount to avoid a server/client mismatch. */
-export default function LocalTime() {
+export default function LocalTime({ label }: { label?: string }) {
   const [time, setTime] = useState<string | null>(null);
 
   useEffect(() => {
@@ -23,6 +23,7 @@ export default function LocalTime() {
   return (
     <span className="inline-flex items-center gap-2">
       <span className="live-dot" aria-hidden />
+      {label && <span>{label} ·</span>}
       <time suppressHydrationWarning>{time ?? "--:--"}</time> IST
     </span>
   );

@@ -1,12 +1,7 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Copy } from "lucide-react";
-import { toast } from "sonner";
-import { MyData } from "@/constants/data";
-import { trackEvent, getDeviceType } from "@/utils/api/analytics";
+import { ArrowRight } from "lucide-react";
 import Fadeup from "@/components/ui/fadeup";
+import EmailPill from "@/components/contact/email-pill";
 import NightSkyline from "./night-skyline";
 
 /**
@@ -15,20 +10,6 @@ import NightSkyline from "./night-skyline";
  * which on the home page is the footer's divider line (the footer drops its top margin there).
  */
 export default function ContactSection() {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    trackEvent({ type: "interaction", category: "contact", event: "email_copied", metadata: { device: getDeviceType() } });
-    try {
-      await navigator.clipboard.writeText(MyData.email);
-      setCopied(true);
-      toast.success("Email copied");
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      window.location.href = `mailto:${MyData.email}`;
-    }
-  };
-
   return (
     <section id="contact" aria-labelledby="contact-title" className="px-gutter relative w-full md:pb-24">
       <Fadeup>
@@ -43,15 +24,7 @@ export default function ContactSection() {
       </Fadeup>
       <Fadeup delay={0.1}>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={copy}
-            className="inline-flex min-h-[60px] items-center gap-3 rounded-full bg-signal px-6 text-[clamp(16px,1.6vw,22px)] font-medium text-on-signal transition-transform duration-500 ease-out-expo hover:scale-[1.03] cursor-pointer"
-          >
-            {MyData.email}
-            {copied ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />}
-            <span className="sr-only">{copied ? "Copied" : "Copy email address"}</span>
-          </button>
+          <EmailPill />
           <Link
             href="/contact"
             className="inline-flex min-h-[60px] items-center gap-2 rounded-full border border-line px-6 transition-colors hover:border-ink"

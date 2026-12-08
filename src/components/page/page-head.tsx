@@ -16,8 +16,11 @@ export default function PageHead({
   kicker,
   meta,
   intro,
+  accent,
 }: {
   title: string;
+  /** A word of the title to set in the signal colour, e.g. "talk" in "Let's talk". */
+  accent?: string;
   id?: string;
   /** Left of the mono line: a label or a back link. */
   kicker?: React.ReactNode;
@@ -54,7 +57,13 @@ export default function PageHead({
         className="font-display-condensed mt-[clamp(32px,6vw,72px)] text-[clamp(56px,11vw,210px)] font-bold uppercase leading-[0.86]"
       >
         {words.map((word, w) => (
-          <span key={w} aria-hidden className="mr-[0.18em] inline-block overflow-hidden pb-[0.05em] align-top last:mr-0">
+          <span
+            key={w}
+            aria-hidden
+            className={`mr-[0.18em] inline-block overflow-hidden pb-[0.05em] align-top last:mr-0 ${
+              accent && word.toLowerCase() === accent.toLowerCase() ? "text-signal" : ""
+            }`}
+          >
             {[...word].map((ch) => {
               const i = n++;
               return (
