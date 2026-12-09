@@ -51,7 +51,7 @@ export default function AboutPage() {
           intro="Full-stack developer, now leaning into AI. How I got here, what I've built, and what I do away from the keyboard."
         />
 
-        <div className="px-gutter grid w-full gap-x-[clamp(40px,6vw,120px)] gap-y-[clamp(48px,7vw,96px)] pt-[clamp(56px,8vw,120px)] min-[900px]:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+        <div className="px-gutter grid w-full gap-x-[clamp(40px,6vw,120px)] gap-y-[clamp(48px,7vw,96px)] pt-[clamp(56px,8vw,120px)] md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
           <AboutSide />
 
           <div>
@@ -92,12 +92,12 @@ export default function AboutPage() {
                       className="grid gap-x-4 gap-y-1 border-b border-line py-[18px] min-[560px]:grid-cols-[92px_1fr]"
                     >
                       <span className="label-mono pt-1 text-mutedText">{m.when}</span>
-                      <span
+                      <h3
                         className="font-display text-[clamp(20px,1.8vw,26px)] font-medium leading-[1.2] tracking-[-0.015em]"
                         style={{ fontVariationSettings: '"wdth" 92' }}
                       >
                         {m.what}
-                      </span>
+                      </h3>
                       <span className="text-[15.5px] text-mutedText min-[560px]:col-start-2">{m.why}</span>
                     </li>
                   ))}
@@ -124,10 +124,8 @@ export default function AboutPage() {
               <Fadeup delay={0.15} duration={0.9}>
                 <ul aria-label="What I'm exploring" className="mt-7 flex flex-wrap gap-2">
                   {EXPLORING.map((t) => (
-                    <li
-                      key={t}
-                      className="inline-flex min-h-10 items-center rounded-full border border-[var(--line-2)] px-4 text-[15px]"
-                    >
+                    // Flat tags, not outlined pills: the outlined ones on this site are buttons
+                    <li key={t} className="inline-flex min-h-9 items-center rounded-full bg-surface px-4 text-[15px]">
                       {t}
                     </li>
                   ))}

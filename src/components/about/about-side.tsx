@@ -16,24 +16,31 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const IN_OUT = [0.76, 0, 0.24, 1] as const;
 
 /**
- * The About page's left column. On wide screens it stays in view while the chapters scroll:
- * - the portrait, uncovered from the bottom like the page transition (colour on hover),
+ * The About page's left column (tablets and up; on phones it is the portrait and résumé link):
+ * - the portrait, uncovered from the bottom like the page transition. With a mouse it is black
+ *   and white until hovered; on touch screens it is in colour, as on the home page,
  * - the chapter list, with the chapter being read marked in the signal colour,
- * - the résumé link.
- * The photo only takes the height left once the list and the link fit below it, so the whole
- * column always fits in the window. On phones it is the portrait and the résumé link.
+ * - the résumé link, once the résumé is known (left out if there is none).
+ *
+ * On tall windows the whole column stays in view, the photo taking only the height left once the
+ * list and link fit below it. On short windows that would squash the photo into a strip, so
+ * there it keeps its portrait shape and scrolls away, and only the list and link stay in view.
  */
 export default function AboutSide() {
   const { isPageLoading } = useAppContext();
   const reduce = useReducedMotion();
   const show = !isPageLoading || !!reduce;
   const [current, setCurrent] = useState<string>(CHAPTERS[0].id);
-  const [resumeUrl, setResumeUrl] = useState("");
+  // undefined while asking, "" when there is no résumé to link to
+  const [resumeUrl, setResumeUrl] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     getActiveResume()
-      .then((data) => data.success && data.result?.url && setResumeUrl(data.result.url))
-      .catch((error) => console.error("Failed to fetch active resume", error));
+      .then((data) => setResumeUrl((data.success && data.result?.url) || ""))
+      .catch((error) => {
+        console.error("Failed to fetch active resume", error);
+        setResumeUrl("");
+      });
   }, []);
 
   // The chapter being read is the last one whose top has passed 40% of the window
@@ -63,9 +70,15 @@ export default function AboutSide() {
   }, []);
 
   return (
-    <aside aria-label="Portrait and chapters" className="min-[900px]:sticky min-[900px]:top-[88px] min-[900px]:self-start">
+    <aside
+      aria-label="Portrait and chapters"
+      className="@container md:tall:sticky md:tall:top-[88px] md:tall:self-start"
+    >
       <motion.figure
-        className="group/me relative m-0 aspect-[4/5] max-w-[460px] overflow-hidden rounded-2xl bg-surface min-[900px]:aspect-auto min-[900px]:h-[clamp(200px,calc(100svh-436px),560px)] min-[900px]:max-w-none"
+        // 4:5 on phones and short windows. On tall ones it fills the column's width and takes the
+        // height left once the list and link fit below it (88 top + 436 for the rest), but never
+        // more than 4:5 (125cqw), so a narrow tablet column doesn't stretch it into a strip
+        className="group/me relative m-0 aspect-[4/5] max-w-[460px] overflow-hidden rounded-2xl bg-surface md:max-w-none md:tall:aspect-auto md:tall:h-[min(125cqw,clamp(240px,calc(100svh-436px),560px))]"
         initial={reduce ? false : { clipPath: "inset(100% 0% 0% 0% round 16px)" }}
         animate={show ? { clipPath: "inset(0% 0% 0% 0% round 16px)" } : undefined}
         transition={{ duration: 1.3, ease: IN_OUT, delay: 0.35 }}
@@ -82,8 +95,8 @@ export default function AboutSide() {
             fill
             priority
             placeholder="blur"
-            sizes="(min-width: 900px) 34vw, (min-width: 500px) 460px, 100vw"
-            className="object-cover object-[50%_30%] contrast-[1.05] grayscale transition-[filter] duration-700 group-hover/me:grayscale-0"
+            sizes="(min-width: 768px) 34vw, (min-width: 500px) 460px, 100vw"
+            className="object-cover object-[50%_30%] contrast-[1.05] transition-[filter] duration-700 mouse:grayscale mouse:group-hover/me:grayscale-0"
           />
         </motion.div>
         <figcaption className="label-mono absolute inset-x-0 bottom-0 flex justify-end bg-gradient-to-b from-transparent to-black/55 px-4 py-3.5 text-[11.5px] text-white">
@@ -95,9 +108,10 @@ export default function AboutSide() {
         initial={reduce ? false : { opacity: 0, y: 16 }}
         animate={show ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.9, ease: EASE, delay: 0.6 }}
+        className="md:short:sticky md:short:top-[88px]"
       >
-        {/* Phones read the chapters straight down, so only wide screens get the list */}
-        <nav aria-label="Chapters" className="label-mono mt-7 hidden border-t border-line min-[900px]:block">
+        {/* Phones read the chapters straight down, so only tablets and up get the list */}
+        <nav aria-label="Chapters" className="label-mono mt-7 hidden border-t border-line md:block">
           <ol>
             {CHAPTERS.map((c) => {
               const on = c.id === current;
@@ -126,22 +140,25 @@ export default function AboutSide() {
           </ol>
         </nav>
 
-        <button
-          type="button"
-          disabled={!resumeUrl}
-          onClick={() => {
-            trackEvent({
-              type: "interaction",
-              category: "about",
-              event: "resume_clicked",
-              metadata: { device: getDeviceType() },
-            });
-            window.open(resumeUrl, "_blank", "noopener");
-          }}
-          className="mt-6 inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-[var(--line-2)] px-5 text-[15px] transition-colors hover:border-ink disabled:cursor-wait disabled:opacity-60"
-        >
-          Résumé / CV <ArrowUpRight className="size-4" aria-hidden />
-        </button>
+        {/* Held as a placeholder while the résumé is looked up, so nothing shifts; gone if there is none */}
+        {resumeUrl !== "" && (
+          <button
+            type="button"
+            disabled={!resumeUrl}
+            onClick={() => {
+              trackEvent({
+                type: "interaction",
+                category: "about",
+                event: "resume_clicked",
+                metadata: { device: getDeviceType() },
+              });
+              window.open(resumeUrl, "_blank", "noopener");
+            }}
+            className="mt-6 inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-[var(--line-2)] px-5 text-[15px] transition-colors hover:border-ink disabled:cursor-wait disabled:opacity-60"
+          >
+            Resume / CV <ArrowUpRight className="size-4" aria-hidden />
+          </button>
+        )}
       </motion.div>
     </aside>
   );

@@ -7,6 +7,13 @@
 /* "day" variant: style something only in the day theme, e.g. day:invert */
 @custom-variant day (&:where([data-theme="day"], [data-theme="day"] *));
 
+/* "mouse": a device that can hover (not a phone or tablet), for hover-only effects */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
+/* Window height: "tall" fits the About page's photo, chapter list and résumé link in view
+   together; on "short" windows only the list and link stay in view */
+@custom-variant tall (@media (min-height: 720px));
+@custom-variant short (@media (max-height: 719.98px));
+
 /* ───────── Shift palettes ─────────
    Night (default): AI products after hours. Day: Linux admin at TCS.
    Contrast on --bg: ink 16.2:1 / 16.4:1, muted 7.0:1 / 6.4:1, signal 8.2:1 / 5.0:1 */
