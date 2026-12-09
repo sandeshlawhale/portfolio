@@ -5,7 +5,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 
-import Me from "../../../public/assets/me.jpg";
+import Me from "../../../public/assets/about-me.jpg";
 import { MyData } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
 import { getActiveResume } from "@/utils/api/resume";
@@ -96,7 +96,7 @@ export default function AboutSide() {
             priority
             placeholder="blur"
             sizes="(min-width: 768px) 34vw, (min-width: 500px) 460px, 100vw"
-            className="object-cover object-[50%_30%] contrast-[1.05] transition-[filter] duration-700 mouse:grayscale mouse:group-hover/me:grayscale-0"
+            className="object-cover object-[50%_45%] contrast-[1.05] transition-[filter] duration-700 mouse:grayscale mouse:group-hover/me:grayscale-0"
           />
         </motion.div>
         <figcaption className="label-mono absolute inset-x-0 bottom-0 flex justify-end bg-gradient-to-b from-transparent to-black/55 px-4 py-3.5 text-[11.5px] text-white">
