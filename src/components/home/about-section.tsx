@@ -9,9 +9,9 @@ import SectionHead from "./section-head";
 
 const FACTS: [string, string][] = [
   ["Stack", "Next.js, TypeScript, Node.js, MongoDB"],
-  ["AI", "LangChain, Gemini, n8n"],
+  ["AI", "LangChain, Claude, Gemini, n8n"],
   ["Ops", "Linux, Bash, systemd"],
-  ["Off-screen", "Gym · Sketching · Anime"],
+  ["Off-screen", "Hollow Knight · Anime · Gym"],
 ];
 
 export default function AboutSection() {
@@ -38,16 +38,15 @@ export default function AboutSection() {
               className="mb-7 font-display text-[clamp(26px,2.8vw,40px)] font-medium leading-[1.15] tracking-[-0.02em] text-pretty"
               style={{ fontVariationSettings: '"wdth" 92' }}
             >
-              I enjoy building software that solves real problems with thoughtful design and clean engineering.
+              I got into code through an anime blog. Still here, still building.
             </p>
           </Fadeup>
           <Fadeup delay={0.1}>
             <div className="flex max-w-[60ch] flex-col gap-4 leading-relaxed text-mutedText">
               <p>
-                Outside of programming you&apos;ll usually find me in the gym, sketching, watching anime, or
-                experimenting with new AI tools.
+                Right now most of my nights go into Kliprix, a free app that turns long videos into shorts.
               </p>
-              <p>I&apos;m always curious about how emerging technologies can make everyday software more useful.</p>
+              <p>Off screen it&apos;s Hollow Knight, Code Geass, the gym and a sketchbook.</p>
             </div>
           </Fadeup>
 

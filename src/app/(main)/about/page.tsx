@@ -7,31 +7,76 @@ import Footer from "@/components/footer/footer";
 import AboutSide from "@/components/about/about-side";
 import Chapter, { Prose } from "@/components/about/chapter";
 
-const MILESTONES = [
+// Self-explanatory rows: no dates or labels to keep up to date. Give a row an href once it has
+// its own case study page and its title becomes a link.
+const MILESTONES: { what: string; why: string; href?: string }[] = [
   {
-    when: "Side project",
-    what: "Trueno Wheels",
-    why: "A full-stack e-commerce app born from a love of Initial D and Japanese car culture. Built for fun, it became the centrepiece of my first internship interview.",
-  },
-  {
-    when: "Feb – Nov 25",
     what: "TruScholar",
-    why: "Full-stack developer intern, working on production software and real business applications.",
+    why: "My first internship as a full-stack dev, and the first time my code went to production.",
   },
   {
-    when: "Freelance",
-    what: "Gym management system",
-    why: "A complete gym management system for a local fitness centre, built end to end.",
+    what: "Sometimes freelancing",
+    why: "A website and admin panel for a local gym (members, plans, payments, PDF receipts), and an online store for a salon. The salon owner even left me a review.",
+  },
+  {
+    what: "The 9-to-5",
+    why: "Keeping Linux servers up and running.",
   },
 ];
 
-const EXPLORING = ["LLMs", "LangChain", "AI agents", "Workflow automation", "n8n"];
+/** What I'm building right now. Swap this when the project changes; the chapter reads the same. */
+const NOW = {
+  name: "Kliprix",
+  href: "https://kliprix.vercel.app",
+  cta: "Try it",
+  what: "It takes a long video or stream and hands back vertical shorts, with captions, a title and the text to post them with. It runs on your own computer with whatever AI you already use (Gemini, Claude, OpenAI or a local model). Free, open source, no account, no watermark.",
+};
 
-const OFF_SCREEN = [
-  { k: "A", name: "Anime", line: "Storytelling, interaction and visual design." },
-  { k: "G", name: "Games", line: "How I think about user experience and feedback." },
-  { k: "S", name: "Sketching", line: "Ideas get organised on paper before they become interfaces." },
-  { k: "W", name: "The gym", line: "Consistent progress always beats overnight success." },
+const WORKING_WITH = ["Claude", "LangChain", "Python", "n8n"];
+
+/** The words that carry an off-screen line, picked out in ink against the muted rest */
+function Hi({ children }: { children: React.ReactNode }) {
+  return <em className="not-italic text-ink">{children}</em>;
+}
+
+const OFF_SCREEN: { k: string; name: string; line: React.ReactNode }[] = [
+  {
+    k: "A",
+    name: "Anime",
+    line: (
+      <>
+        <Hi>Code Geass</Hi> and <Hi>Steins;Gate</Hi>. I started a blog about this stuff, so technically it&apos;s how I
+        got here.
+      </>
+    ),
+  },
+  {
+    k: "G",
+    name: "Games",
+    line: (
+      <>
+        <Hi>Hollow Knight</Hi>. I keep going back. Every run is &quot;the last one&quot;.
+      </>
+    ),
+  },
+  {
+    k: "S",
+    name: "Sketching",
+    line: (
+      <>
+        Most screens start as a <Hi>messy drawing on paper</Hi>.
+      </>
+    ),
+  },
+  {
+    k: "W",
+    name: "The gym",
+    line: (
+      <>
+        The one place where I <Hi>don&apos;t have to fix anything</Hi>.
+      </>
+    ),
+  },
 ];
 
 /**
@@ -47,8 +92,8 @@ export default function AboutPage() {
           title="Hey, I'm Sandesh"
           accent="Sandesh"
           kicker="About"
-          meta="Writing code since 2019"
-          intro="Full-stack developer, now leaning into AI. How I got here, what I've built, and what I do away from the keyboard."
+          meta="Writing code since 2021"
+          intro="I write code, mostly at night. This is the long version, starting with an anime blog and ending somewhere around my next launch."
         />
 
         <div className="px-gutter grid w-full gap-x-[clamp(40px,6vw,120px)] gap-y-[clamp(48px,7vw,96px)] pt-[clamp(56px,8vw,120px)] md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
@@ -57,48 +102,53 @@ export default function AboutPage() {
           <div>
             <Chapter
               id="about-started"
-              lead="A simple curiosity about how websites worked"
-              accent="turned into late-night coding sessions."
+              lead="I had an anime blog"
+              accent="and way too many questions about it."
             >
               <Prose>
                 <p>
-                  My journey began in 2019 with HTML, CSS and JavaScript, and an obsession with building things from
-                  scratch. Every project taught me something new: not just about programming, but about
-                  problem-solving, design, and how technology can make everyday tasks easier.
+                  Back in 2021 I ran{" "}
+                  <a href="https://world4otakus.blogspot.com/" target="_blank" rel="noopener noreferrer">
+                    World4Otakus
+                  </a>
+                  , a little anime blog on Blogger. Somewhere between posts I got more curious about how the site
+                  worked than about what I was writing on it. That question took over.
                 </p>
                 <p>
-                  Over the years I moved into React, Node.js, MongoDB and modern full-stack development, and learned how
-                  the frontend, backend, databases and APIs fit together into products people can actually use.
+                  First HTML, CSS and JavaScript, then React, Node.js and MongoDB, until I could build the whole thing
+                  myself: the page, the server behind it and the database behind that.
                 </p>
               </Prose>
             </Chapter>
 
             <Chapter
               id="about-products"
-              lead="Building for real users"
-              accent="taught me what tutorials never could."
+              lead="Building for actual people"
+              accent="is a different sport."
             >
               <Prose>
                 <p>
-                  Understanding what a client actually needs, balancing technical decisions with usability, and
-                  shipping software that keeps working after launch day.
+                  A client doesn&apos;t care which framework you picked. They care that the receipt downloads and the
+                  page loads on their phone. Here&apos;s where I learned that.
                 </p>
               </Prose>
               <Fadeup delay={0.15} duration={0.9}>
                 <ol className="mt-9 border-t border-line">
                   {MILESTONES.map((m) => (
-                    <li
-                      key={m.what}
-                      className="grid gap-x-4 gap-y-1 border-b border-line py-[18px] min-[560px]:grid-cols-[92px_1fr]"
-                    >
-                      <span className="label-mono pt-1 text-mutedText">{m.when}</span>
+                    <li key={m.what} className="grid gap-y-1 border-b border-line py-[18px]">
                       <h3
                         className="font-display text-[clamp(20px,1.8vw,26px)] font-medium leading-[1.2] tracking-[-0.015em]"
                         style={{ fontVariationSettings: '"wdth" 92' }}
                       >
-                        {m.what}
+                        {m.href ? (
+                          <Link href={m.href} className="underline decoration-line underline-offset-4 hover:decoration-signal">
+                            {m.what}
+                          </Link>
+                        ) : (
+                          m.what
+                        )}
                       </h3>
-                      <span className="text-[15.5px] text-mutedText min-[560px]:col-start-2">{m.why}</span>
+                      <span className="max-w-[60ch] text-[15.5px] text-mutedText">{m.why}</span>
                     </li>
                   ))}
                 </ol>
@@ -107,23 +157,26 @@ export default function AboutPage() {
 
             <Chapter
               id="about-ai"
-              lead="Not AI for the sake of AI."
-              accent="Software that genuinely helps people."
+              lead="Currently I'm building"
+              accent={`${NOW.name}.`}
             >
               <Prose>
                 <p>
-                  I still love building full-stack apps, but intelligent automation is where my curiosity lives now.
-                  Projects like <Link href="/projects/smart-invoice-ai">SmartInvoiceAI</Link> showed me how AI, OCR and
-                  ordinary web technology can work together to automate a real business process.
+                  {NOW.what}{" "}
+                  <a href={NOW.href} target="_blank" rel="noopener noreferrer">
+                    {NOW.cta} ↗
+                  </a>
                 </p>
                 <p>
-                  Today I&apos;m learning to build AI-powered applications that join modern web development with
-                  intelligent systems. It feels like the next step for me as an engineer.
+                  Before that I built <Link href="/projects/smart-invoice-ai">SmartInvoiceAI</Link>, which reads an
+                  invoice and pulls out the numbers so nobody has to type them again, and an{" "}
+                  <Link href="/projects/ai-interview-simulator">AI interview simulator</Link> that grills you on a topic
+                  and asks follow-ups based on your answers.
                 </p>
               </Prose>
               <Fadeup delay={0.15} duration={0.9}>
-                <ul aria-label="What I'm exploring" className="mt-7 flex flex-wrap gap-2">
-                  {EXPLORING.map((t) => (
+                <ul aria-label="What I'm working with" className="mt-7 flex flex-wrap gap-2">
+                  {WORKING_WITH.map((t) => (
                     // Flat tags, not outlined pills: the outlined ones on this site are buttons
                     <li key={t} className="inline-flex min-h-9 items-center rounded-full bg-surface px-4 text-[15px]">
                       {t}
@@ -135,8 +188,8 @@ export default function AboutPage() {
 
             <Chapter
               id="about-beyond-code"
-              lead="I like understanding how things work,"
-              accent="on screen and off it."
+              lead="Off screen, it's mostly"
+              accent="bugs and time travel."
             >
               <Fadeup delay={0.1} duration={0.9}>
                 <div className="mt-9 grid border-t border-line sm:grid-cols-2">
@@ -152,7 +205,7 @@ export default function AboutPage() {
                         {o.name}
                       </span>
                       <p
-                        className="font-display mt-3 text-[clamp(20px,1.8vw,25px)] font-medium leading-[1.2] tracking-[-0.015em] text-balance"
+                        className="font-display mt-3 text-[clamp(20px,1.8vw,25px)] font-medium leading-[1.2] tracking-[-0.015em] text-balance text-mutedText"
                         style={{ fontVariationSettings: '"wdth" 92' }}
                       >
                         {o.line}
@@ -161,22 +214,23 @@ export default function AboutPage() {
                   ))}
                 </div>
               </Fadeup>
-              <Prose delay={0.15}>
-                <p>All of it shapes how I build: products that work, and that people enjoy using.</p>
-              </Prose>
             </Chapter>
 
             <Chapter
               id="about-looking-ahead"
-              lead="Building the next generation of"
-              accent="AI-powered software."
+              lead="Next up:"
+              accent="launching something of my own."
             >
               <Prose>
                 <p>
-                  Full-stack web apps, AI agents, workflow automation, developer tools: I want to keep making products
-                  that solve meaningful problems, and keep growing as an engineer.
+                  I want to put out a product people actually use. Maybe that&apos;s Kliprix, maybe Kliprix is what
+                  teaches me how to build it. Still figuring that part out, and I&apos;m okay with that.
                 </p>
-                <p>I&apos;m always open to interesting ideas, talented people, and projects that push me to get better.</p>
+                <p>
+                  I&apos;m also looking for places where I can pitch in and do my best work. If you&apos;re building
+                  something and could use an extra pair of hands, or you just want to argue about the Steins;Gate
+                  ending, my inbox is open.
+                </p>
               </Prose>
             </Chapter>
           </div>

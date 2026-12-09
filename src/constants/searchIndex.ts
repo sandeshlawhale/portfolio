@@ -99,27 +99,27 @@ export const searchIndex: SearchItem[] = [
   },
   {
     title: "Where it started",
-    content: "2019: a curiosity about how websites worked turned into late-night coding sessions.",
+    content: "2021: World4Otakus, my anime blog on Blogger, and wondering how the site itself worked.",
     href: "/about#about-started",
   },
   {
-    title: "Building real products",
-    content: "Trueno Wheels, the TruScholar internship and a freelance gym management system.",
+    title: "Building for real people",
+    content: "The TruScholar internship, freelancing for a gym and a salon, and the 9-to-5.",
     href: "/about#about-products",
   },
   {
-    title: "Why AI changed my direction",
-    content: "LLMs, LangChain, AI agents and workflow automation: software that genuinely helps people.",
+    title: "After hours",
+    content: "What I'm building right now (Kliprix, a free app that turns long videos into shorts), plus SmartInvoiceAI and an AI interview simulator.",
     href: "/about#about-ai",
   },
   {
     title: "Beyond code",
-    content: "Anime, games, sketching and the gym, and what each one taught me.",
+    content: "Anime, Hollow Knight, sketching and the gym.",
     href: "/about#about-beyond-code",
   },
   {
     title: "Looking ahead",
-    content: "Building the next generation of AI-powered software.",
+    content: "Launching a product of my own, and finding places where I can pitch in.",
     href: "/about#about-looking-ahead",
   },
 
