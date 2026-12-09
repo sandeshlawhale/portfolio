@@ -60,8 +60,17 @@ export async function POST(req: NextRequest) {
             );
         }
 
+        // Same limits as the form: an image, 5 MB at most
+        const hasFile = file instanceof File && file.size > 0;
+        if (hasFile && (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024)) {
+            return NextResponse.json(
+                { success: false, message: "The photo needs to be an image of 5 MB or less." },
+                { status: 400 }
+            );
+        }
+
         let imageUrl = "";
-        if (file) {
+        if (hasFile) {
             const arrayBuffer = await file.arrayBuffer();
             const buffer = Buffer.from(arrayBuffer);
 
