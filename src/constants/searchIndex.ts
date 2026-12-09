@@ -98,41 +98,29 @@ export const searchIndex: SearchItem[] = [
     href: "/about",
   },
   {
-    title: "started - 2019",
-    content: "2019 - when I got my first taste of web development.",
+    title: "Where it started",
+    content: "2019: a curiosity about how websites worked turned into late-night coding sessions.",
     href: "/about#about-started",
   },
   {
-    title: "A journey of a thousand miles",
-    content:
-      "That first step into code changed the way I saw technology—and what I could do with it.",
-    href: "/about#about-journey",
+    title: "Building real products",
+    content: "Trueno Wheels, the TruScholar internship and a freelance gym management system.",
+    href: "/about#about-products",
   },
   {
-    title: "My Inspiration",
-    content: "anime and gaming. These aren't just hobbies",
-    href: "/about#about-inspiration",
+    title: "Why AI changed my direction",
+    content: "LLMs, LangChain, AI agents and workflow automation: software that genuinely helps people.",
+    href: "/about#about-ai",
   },
   {
-    title: "Projects That Matter",
-    content: "mindset led me to build Trueno Wheels—an e-commerce.",
-    href: "/about#about-project",
+    title: "Beyond code",
+    content: "Anime, games, sketching and the gym, and what each one taught me.",
+    href: "/about#about-beyond-code",
   },
   {
-    title: "Events, Leadership & Learning",
-    content:
-      "most memorable achievements was organizing a college-level hackathon with 150+ participants.",
-    href: "/about#about-events",
-  },
-  {
-    title: "vision with action",
-    content: "That's the kind of developer I aim to be.",
-    href: "/about#about-vision",
-  },
-  {
-    title: "tomorrow?",
-    content: "collaborating with passionate teams, and pushing the boundaries.",
-    href: "/about#about-next",
+    title: "Looking ahead",
+    content: "Building the next generation of AI-powered software.",
+    href: "/about#about-looking-ahead",
   },
 
   // 🔹 Contact Page

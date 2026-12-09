@@ -1,157 +1,199 @@
-"use client";
-import Footer from "@/components/footer/footer";
-import MainTitle from "@/components/title/main-title";
-import SideTitle from "@/components/title/side-title";
+import Link from "next/link";
+import PageReady from "@/components/home/page-ready";
+import PageHead from "@/components/page/page-head";
+import NextStop from "@/components/page/next-stop";
 import Fadeup from "@/components/ui/fadeup";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { navigate } from "@/components/transition/page-transition";
+import Footer from "@/components/footer/footer";
+import AboutSide from "@/components/about/about-side";
+import Chapter, { Prose } from "@/components/about/chapter";
 
-const About = () => {
-  const router = useRouter();
+const MILESTONES = [
+  {
+    when: "Side project",
+    what: "Trueno Wheels",
+    why: "A full-stack e-commerce app born from a love of Initial D and Japanese car culture. Built for fun, it became the centrepiece of my first internship interview.",
+  },
+  {
+    when: "Feb – Nov 25",
+    what: "TruScholar",
+    why: "Full-stack developer intern, working on production software and real business applications.",
+  },
+  {
+    when: "Freelance",
+    what: "Gym management system",
+    why: "A complete gym management system for a local fitness centre, built end to end.",
+  },
+];
+
+const EXPLORING = ["LLMs", "LangChain", "AI agents", "Workflow automation", "n8n"];
+
+const OFF_SCREEN = [
+  { k: "A", name: "Anime", line: "Storytelling, interaction and visual design." },
+  { k: "G", name: "Games", line: "How I think about user experience and feedback." },
+  { k: "S", name: "Sketching", line: "Ideas get organised on paper before they become interfaces." },
+  { k: "W", name: "The gym", line: "Consistent progress always beats overnight success." },
+];
+
+/**
+ * About: the long version. The portrait and chapter list stay in view on the left while five
+ * chapters scroll on the right; it ends with a big link to Contact.
+ */
+export default function AboutPage() {
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 py-12 flex flex-col gap-4 text-[16px]">
-      <div className="w-full max-w-3xl mx-auto">
-        <MainTitle title="About" subTitle="let's learn about me" />
-      </div>
+    <>
+      <PageReady />
+      <div className="w-full">
+        <PageHead
+          title="Hey, I'm Sandesh"
+          accent="Sandesh"
+          kicker="About"
+          meta="Writing code since 2019"
+          intro="Full-stack developer, now leaning into AI. How I got here, what I've built, and what I do away from the keyboard."
+        />
 
-      <Fadeup delay={0.2} duration={0.5}>
-        <div className="relative w-full h-64 sm:h-[450px] flex items-center justify-center rounded-xl overflow-hidden border border-border/30">
-          <div className="absolute w-full h-full">
-            <Image
-              fill
-              src="/assets/me/me.jpg"
-              alt="Sandesh Lawhale"
-              className="object-cover shadow-2xl"
-              priority
-            />
+        <div className="px-gutter grid w-full gap-x-[clamp(40px,6vw,120px)] gap-y-[clamp(48px,7vw,96px)] pt-[clamp(56px,8vw,120px)] min-[900px]:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+          <AboutSide />
+
+          <div>
+            <Chapter
+              id="about-started"
+              lead="A simple curiosity about how websites worked"
+              accent="turned into late-night coding sessions."
+            >
+              <Prose>
+                <p>
+                  My journey began in 2019 with HTML, CSS and JavaScript, and an obsession with building things from
+                  scratch. Every project taught me something new: not just about programming, but about
+                  problem-solving, design, and how technology can make everyday tasks easier.
+                </p>
+                <p>
+                  Over the years I moved into React, Node.js, MongoDB and modern full-stack development, and learned how
+                  the frontend, backend, databases and APIs fit together into products people can actually use.
+                </p>
+              </Prose>
+            </Chapter>
+
+            <Chapter
+              id="about-products"
+              lead="Building for real users"
+              accent="taught me what tutorials never could."
+            >
+              <Prose>
+                <p>
+                  Understanding what a client actually needs, balancing technical decisions with usability, and
+                  shipping software that keeps working after launch day.
+                </p>
+              </Prose>
+              <Fadeup delay={0.15} duration={0.9}>
+                <ol className="mt-9 border-t border-line">
+                  {MILESTONES.map((m) => (
+                    <li
+                      key={m.what}
+                      className="grid gap-x-4 gap-y-1 border-b border-line py-[18px] min-[560px]:grid-cols-[92px_1fr]"
+                    >
+                      <span className="label-mono pt-1 text-mutedText">{m.when}</span>
+                      <span
+                        className="font-display text-[clamp(20px,1.8vw,26px)] font-medium leading-[1.2] tracking-[-0.015em]"
+                        style={{ fontVariationSettings: '"wdth" 92' }}
+                      >
+                        {m.what}
+                      </span>
+                      <span className="text-[15.5px] text-mutedText min-[560px]:col-start-2">{m.why}</span>
+                    </li>
+                  ))}
+                </ol>
+              </Fadeup>
+            </Chapter>
+
+            <Chapter
+              id="about-ai"
+              lead="Not AI for the sake of AI."
+              accent="Software that genuinely helps people."
+            >
+              <Prose>
+                <p>
+                  I still love building full-stack apps, but intelligent automation is where my curiosity lives now.
+                  Projects like <Link href="/projects/smart-invoice-ai">SmartInvoiceAI</Link> showed me how AI, OCR and
+                  ordinary web technology can work together to automate a real business process.
+                </p>
+                <p>
+                  Today I&apos;m learning to build AI-powered applications that join modern web development with
+                  intelligent systems. It feels like the next step for me as an engineer.
+                </p>
+              </Prose>
+              <Fadeup delay={0.15} duration={0.9}>
+                <ul aria-label="What I'm exploring" className="mt-7 flex flex-wrap gap-2">
+                  {EXPLORING.map((t) => (
+                    <li
+                      key={t}
+                      className="inline-flex min-h-10 items-center rounded-full border border-[var(--line-2)] px-4 text-[15px]"
+                    >
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </Fadeup>
+            </Chapter>
+
+            <Chapter
+              id="about-beyond-code"
+              lead="I like understanding how things work,"
+              accent="on screen and off it."
+            >
+              <Fadeup delay={0.1} duration={0.9}>
+                <div className="mt-9 grid border-t border-line sm:grid-cols-2">
+                  {OFF_SCREEN.map((o) => (
+                    <div
+                      key={o.name}
+                      className="border-b border-line py-[22px] sm:odd:border-r sm:odd:pr-6 sm:even:pl-6"
+                    >
+                      <span className="label-mono flex items-center gap-2.5 text-mutedText">
+                        <span aria-hidden className="text-signal">
+                          {o.k}
+                        </span>
+                        {o.name}
+                      </span>
+                      <p
+                        className="font-display mt-3 text-[clamp(20px,1.8vw,25px)] font-medium leading-[1.2] tracking-[-0.015em] text-balance"
+                        style={{ fontVariationSettings: '"wdth" 92' }}
+                      >
+                        {o.line}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </Fadeup>
+              <Prose delay={0.15}>
+                <p>All of it shapes how I build: products that work, and that people enjoy using.</p>
+              </Prose>
+            </Chapter>
+
+            <Chapter
+              id="about-looking-ahead"
+              lead="Building the next generation of"
+              accent="AI-powered software."
+            >
+              <Prose>
+                <p>
+                  Full-stack web apps, AI agents, workflow automation, developer tools: I want to keep making products
+                  that solve meaningful problems, and keep growing as an engineer.
+                </p>
+                <p>I&apos;m always open to interesting ideas, talented people, and projects that push me to get better.</p>
+              </Prose>
+            </Chapter>
           </div>
         </div>
-      </Fadeup>
 
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 text-mutedText tracking-wider leading-relaxed">
-        {/* Intro */}
-        <div className="flex flex-col gap-2">
-          <Fadeup delay={0.25} duration={0.5}>
-            <h1 className="text-3xl font-extrabold text-primaryText">
-              Hey, I&apos;m&nbsp;
-              <span className="text-signal">Sandesh Lawhale</span>
-            </h1>
-          </Fadeup>
-          <Fadeup delay={0.3} duration={0.5}>
-            <p className="text-base mt-2">
-              I&apos;m a full-stack developer with a growing passion for AI and intelligent software. I enjoy building products that don&apos;t just work—they solve real problems, feel intuitive to use, and leave users with a great experience. Whether it&apos;s a client dashboard, an AI-powered tool, or an automation workflow, I&apos;m always looking for ways to combine thoughtful engineering with practical design.
-            </p>
-          </Fadeup>
-        </div>
-
-        {/* Where It Started */}
-        <div className="relative flex flex-col gap-3" id="about-started">
-          <SideTitle title="Where It Started" />
-          <Fadeup delay={0.35}>
-            <p>
-              My journey into development began in 2019 with a simple curiosity about how websites worked. What started as experimenting with HTML, CSS, and JavaScript quickly turned into late-night coding sessions and an obsession with building things from scratch. Every project taught me something new—not just about programming, but about problem-solving, design, and how technology can make everyday tasks easier.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.4}>
-            <p>
-              Over the years, I explored React, Node.js, MongoDB, and modern full-stack development. I built everything from small experiments to complete applications, gradually learning how frontend, backend, databases, and APIs fit together into products people could actually use.
-            </p>
-          </Fadeup>
-        </div>
-
-        {/* Building Real Products */}
-        <div className="relative flex flex-col gap-3" id="about-products">
-          <SideTitle title="Building Real Products" />
-          <Fadeup delay={0.2}>
-            <p>
-              As my skills grew, so did the scale of my projects.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.25}>
-            <p>
-              One of the most meaningful milestones was <strong>Trueno Wheels</strong>, a full-stack e-commerce application inspired by my love for Initial D and Japanese car culture. It wasn&apos;t built for a client or as a college assignment—it was built because I genuinely wanted to create something I&apos;d enjoy using. That project eventually became the centerpiece of my first internship interview and marked the moment I started feeling confident as a developer.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.3}>
-            <p>
-              Since then, I&apos;ve worked on production software during my internship, contributed to real business applications, and completed freelance work by developing a complete gym management system for a local fitness center. Building software for actual users taught me lessons that tutorials never could—understanding client requirements, balancing technical decisions with usability, and shipping reliable software.
-            </p>
-          </Fadeup>
-        </div>
-
-        {/* Why AI Changed My Direction */}
-        <div className="relative flex flex-col gap-3" id="about-ai">
-          <SideTitle title="Why AI Changed My Direction" />
-          <Fadeup delay={0.2}>
-            <p>
-              While I still love building full-stack applications, I&apos;ve become increasingly interested in AI and intelligent automation.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.25}>
-            <p>
-              What excites me isn&apos;t AI for the sake of AI—it&apos;s using it to build software that genuinely helps people. That&apos;s why I&apos;ve been exploring LLMs, LangChain, AI agents, workflow automation, and modern AI application development. Projects like SmartInvoiceAI helped me understand how AI, OCR, and traditional web technologies can work together to automate real business processes.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.3}>
-            <p>
-              Today, I&apos;m actively learning how to build AI-powered applications that combine modern web development with intelligent systems, and I see this as the next step in my journey as an engineer.
-            </p>
-          </Fadeup>
-        </div>
-
-        {/* Beyond Code */}
-        <div className="relative flex flex-col gap-3" id="about-beyond-code">
-          <SideTitle title="Beyond Code" />
-          <Fadeup delay={0.2}>
-            <p>
-              Outside development, I&apos;m the kind of person who enjoys understanding how things work.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.25}>
-            <p>
-              Anime has inspired many of my ideas around storytelling, interaction, and visual design. Games have shaped the way I think about user experience and feedback. Sketching helps me organize ideas before they become interfaces, while the gym reminds me that consistent progress always beats overnight success.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.3}>
-            <p>
-              These interests constantly influence the way I approach software—building products that are not only functional, but enjoyable to use.
-            </p>
-          </Fadeup>
-        </div>
-
-        {/* Looking Ahead */}
-        <div className="relative flex flex-col gap-3" id="about-looking-ahead">
-          <SideTitle title="Looking Ahead" />
-          <Fadeup delay={0.2}>
-            <p>
-              I&apos;m excited about building the next generation of AI-powered software.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.25}>
-            <p>
-              Whether it&apos;s full-stack web applications, AI agents, workflow automation, or developer tools, I want to keep creating products that solve meaningful problems and continue growing as an engineer.
-            </p>
-          </Fadeup>
-          <Fadeup delay={0.3}>
-            <p>
-              I&apos;m always open to collaborating on interesting ideas, learning from talented people, and taking on projects that challenge me to become better. If you want to chat or collaborate,{" "}
-              <span
-                className="text-signal hover:text-ink transition-colors ease-in duration-200 cursor-pointer font-semibold underline decoration-dashed decoration-1"
-                onClick={() => navigate("/contact", router)}
-              >
-                let&apos;s connect!
-              </span>
-            </p>
-          </Fadeup>
+        <div className="px-gutter w-full">
+          <NextStop
+            href="/contact"
+            label="Contact"
+            title="Let's talk"
+            note="Got an idea, a role, or just want to say hi? I read every message myself."
+          />
+          <Footer className="mt-[clamp(96px,12vw,160px)]" />
         </div>
       </div>
-
-      <div className="w-full max-w-3xl mx-auto">
-        <Footer />
-      </div>
-    </div>
+    </>
   );
-};
-
-export default About;
+}

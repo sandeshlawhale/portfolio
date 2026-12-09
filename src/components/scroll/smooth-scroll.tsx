@@ -27,8 +27,9 @@ export default function SmoothScroll() {
         : new Lenis({
             autoRaf: true,
             lerp: 0.12,
-            // In-page links (#about, Back to top) glide too, clearing the fixed top bar
-            anchors: { offset: -80 },
+            // In-page links (#about, Back to top) glide too. Lenis already honours each target's
+            // scroll-margin-top (5rem for every [id], see globals.css), which clears the top bar.
+            anchors: true,
             // Let lists that scroll on their own (command menu results, code blocks) keep the wheel
             prevent: (node) => node.closest?.("[cmdk-list], [role='listbox'], pre, [data-lenis-prevent]") !== null,
           });

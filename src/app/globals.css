@@ -474,6 +474,21 @@ body::after {
   }
 }
 
+/* A hairline that draws across once its Fadeup scrolls in (About chapter heads) */
+.draw-rule {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.2s var(--ease-out-expo);
+}
+.is-in .draw-rule {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw-rule {
+    transform: none;
+  }
+}
+
 /* Contact form fields: borderless with an underline. The label sits inside the empty field and
    floats up into a small caption on focus or once filled (the input carries placeholder=" ").
    The underline is the field's only outline, so it keeps 3:1 against the page (--field-line). */

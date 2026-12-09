@@ -18,7 +18,7 @@ export function goToSection(id: string, router: Router) {
   if (lenis) {
     // The scroller is paused while the command menu is open; this runs as it closes.
     lenis.start();
-    lenis.scrollTo(el, { offset: -80 });
+    lenis.scrollTo(el); // the section's scroll-margin-top keeps it clear of the top bar
   } else {
     el.scrollIntoView({ behavior: "auto" });
   }
