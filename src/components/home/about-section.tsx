@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import Me from "../../../public/assets/me.jpg";
+import Me from "../../../public/assets/about-me.jpg";
 import { MyData } from "@/constants/data";
 import Fadeup from "@/components/ui/fadeup";
 import SectionHead from "./section-head";
@@ -28,7 +28,7 @@ export default function AboutSection() {
             fill
             sizes="(min-width: 768px) 40vw, 420px"
             placeholder="blur"
-            className="object-cover"
+            className="object-cover object-[50%_45%]"
           />
         </figure>
 
