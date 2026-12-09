@@ -16,6 +16,7 @@ const MILESTONES: { what: string; why: string; href?: string }[] = [
   },
   {
     what: "Sometimes freelancing",
+    href: "/projects/fithub-gym",
     why: "A website and admin panel for a local gym (members, plans, payments, PDF receipts), and an online store for a salon. The salon owner even left me a review.",
   },
   {
@@ -168,9 +169,9 @@ export default function AboutPage() {
                   </a>
                 </p>
                 <p>
-                  Before that I built <Link href="/projects/smart-invoice-ai">SmartInvoiceAI</Link>, which reads an
+                  Before that I built <Link href="/projects/smartinvoiceai">SmartInvoiceAI</Link>, which reads an
                   invoice and pulls out the numbers so nobody has to type them again, and an{" "}
-                  <Link href="/projects/ai-interview-simulator">AI interview simulator</Link> that grills you on a topic
+                  <Link href="/projects/ai-interview-tool">AI interview tool</Link> that grills you on a topic
                   and asks follow-ups based on your answers.
                 </p>
               </Prose>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 
 import { getCaseStudy, getPublishedProjects } from "@/lib/data";
@@ -30,12 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!cs) notFound(); // the root not-found page supplies the title
 
   const { project } = cs;
+  const canonical = `/projects/${projectSlug(project)}`;
   const description = project.shortDescription || `${project.name}, a project by Sandesh Lawhale.`;
   return {
     title: `${project.name} · Case study`,
     description,
-    alternates: { canonical: `/projects/${slug}` },
-    openGraph: { type: "article", title: `${project.name} · Case study`, description, url: `/projects/${slug}` },
+    alternates: { canonical },
+    openGraph: { type: "article", title: `${project.name} · Case study`, description, url: canonical },
     twitter: { card: "summary_large_image", title: project.name, description },
   };
 }
@@ -54,6 +55,8 @@ export default async function CaseStudyPage({ params }: Props) {
   const { slug } = await params;
   const cs = await getCaseStudy(slug);
   if (!cs) notFound();
+  // Opened by its name-based address while a short slug is saved: go to the short one
+  if (projectSlug(cs.project) !== slug) permanentRedirect(`/projects/${projectSlug(cs.project)}`);
 
   const { project, index, total, next, testimonial } = cs;
   const q = project.quickInfo;

@@ -29,34 +29,31 @@ export const searchIndex: SearchItem[] = [
     href: "/#home-contact",
   },
 
-  // 🔹 Works Page
+  // 🔹 Projects (published case studies; addresses come from the project names)
   {
-    title: "Trueno wheels - E-commerce hotwheels website",
-    content:
-      "E-commerce website for hotwheels using Next.js with mongoDb as backend.",
-    href: "/projects/trueno_wheels",
+    title: "FitHub Gym",
+    content: "A website and admin panel for a gym: plans and timings for visitors, members, renewals and revenue for the owner.",
+    href: "/projects/fithub-gym",
   },
   {
-    title: "Traverse Landing Page",
-    content:
-      "A sleek and modern travel landing page designed to inspire and engage travelers with immersive visuals and intuitive UI.",
-    href: "/projects/traverse_landing_page",
+    title: "SmartInvoiceAI",
+    content: "AI invoice management: creates invoices, pulls the numbers out with OCR and tracks payments.",
+    href: "/projects/smartinvoiceai",
   },
   {
-    title: "Foodie Landing Page",
-    content:
-      "A visually appealing and modern landing page for food lovers, designed with a clean UI and engaging elements.",
-    href: "/projects/foodie_landing_page",
+    title: "AI Interview Tool",
+    content: "Interview practice with an AI interviewer, built with Next.js, LangChain and Google Gemini.",
+    href: "/projects/ai-interview-tool",
   },
   {
-    title: "Chat Application",
-    content: "Real-time chat app with Firebase and React.",
-    href: "/projects/chat_application",
+    title: "WallList",
+    content: "A React Native app that turns your phone's wallpaper into a live to-do list.",
+    href: "/projects/walllist",
   },
   {
-    title: "Voting App",
-    content: "Poll creation and live voting system using MERN.",
-    href: "/projects/voting_system",
+    title: "Trueno Wheels",
+    content: "A MERN e-commerce site for Hot Wheels collectors.",
+    href: "/projects/trueno-wheels",
   },
   {
     title: "Portfolio Website",
@@ -109,7 +106,7 @@ export const searchIndex: SearchItem[] = [
   },
   {
     title: "After hours",
-    content: "What I'm building right now (Kliprix, a free app that turns long videos into shorts), plus SmartInvoiceAI and an AI interview simulator.",
+    content: "What I'm building right now (Kliprix, a free app that turns long videos into shorts), plus SmartInvoiceAI and an AI interview tool.",
     href: "/about#about-ai",
   },
   {

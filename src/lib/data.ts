@@ -4,7 +4,7 @@
  * render with their data and no loading skeletons.
  */
 import type { Project, Testimonial, Work } from "@/types";
-import { projectSlug } from "@/utils/slug";
+import { projectSlug, slugify } from "@/utils/slug";
 
 // Mongoose documents -> plain JSON (ObjectId and Date become strings) for client components
 const toPlain = <T>(value: unknown): T => JSON.parse(JSON.stringify(value));
@@ -85,7 +85,10 @@ export interface CaseStudy {
 /** One published project by URL slug, with the next project (wrapping around) and its testimonial. */
 export async function getCaseStudy(slug: string): Promise<CaseStudy | null> {
   const projects = await getPublishedProjects();
-  const i = projects.findIndex((p) => projectSlug(p) === slug);
+  let i = projects.findIndex((p) => projectSlug(p) === slug);
+  // Also open from the address made from the name, so links keep working once a short slug is saved
+  // (the page then redirects to the short one)
+  if (i === -1) i = projects.findIndex((p) => slugify(p.name) === slug);
   if (i === -1) return null;
 
   const project = projects[i];
