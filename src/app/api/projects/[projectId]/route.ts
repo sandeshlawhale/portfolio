@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Project from "@/models/Project";
-import { uploadImage, uploadImages } from "@/utils/backend/upload";
+import { uploadImage, uploadImages, deleteImages } from "@/utils/backend/upload";
 import { slugify } from "@/utils/slug";
 import { verifyAdmin, createErrorResponse } from "@/utils/backend/auth";
 
@@ -147,6 +147,9 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
             updateData.image = await uploadImage(file);
         }
 
+        // Images before the change, to find the ones this save drops
+        const before = await Project.findById(projectId).select("image gallery").lean<{ image?: string; gallery?: string[] }>();
+
         const updatedProject = await Project.findByIdAndUpdate(projectId, updateData, {
             new: true,
         });
@@ -157,6 +160,18 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
                 { status: 404 }
             );
         }
+
+        // Delete images this save removed (a gallery image taken out, or a replaced cover) from Cloudinary,
+        // unless another project still uses the same file
+        const imagesOf = (p?: { image?: unknown; gallery?: unknown } | null) =>
+            [p?.image, ...(Array.isArray(p?.gallery) ? p.gallery : [])].filter((u): u is string => typeof u === "string" && !!u);
+        const kept = new Set(imagesOf(updatedProject));
+        const dropped = [...new Set(imagesOf(before))].filter((u) => !kept.has(u));
+        const unused: string[] = [];
+        for (const url of dropped) {
+            if (!(await Project.exists({ $or: [{ image: url }, { gallery: url }] }))) unused.push(url);
+        }
+        if (unused.length > 0) await deleteImages(unused);
 
         return NextResponse.json({
             success: true,
