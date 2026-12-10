@@ -10,6 +10,7 @@ import { getAllTestimonialsAdmin } from "@/utils/api/testimonials";
 import { OtherLink, Project, Testimonial } from "@/types";
 import { slugify } from "@/utils/slug";
 import RichTextEditor from "./rich-text-editor";
+import { DescriptionGuide } from "./description-guide";
 import {
     DangerZone,
     Field,
@@ -189,7 +190,7 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
                                     onChange={(e) => setShortDescription(e.target.value)}
                                 />
                             </Field>
-                            <Field label="Full description" optional>
+                            <Field label="Full description" optional action={<DescriptionGuide />}>
                                 <RichTextEditor
                                     value={description}
                                     onChange={setDescription}

@@ -209,6 +209,7 @@ export function Field({
     htmlFor,
     hint,
     optional,
+    action,
     children,
     className,
 }: {
@@ -216,15 +217,20 @@ export function Field({
     htmlFor?: string;
     hint?: React.ReactNode;
     optional?: boolean;
+    /** Sits at the right end of the label row, e.g. an info button */
+    action?: React.ReactNode;
     children: React.ReactNode;
     className?: string;
 }) {
     return (
         <div className={cn("space-y-2", className)}>
-            <label htmlFor={htmlFor} className="flex items-baseline gap-2 text-[15px] font-medium text-ink-2">
-                {label}
-                {optional && <span className="text-[13px] font-normal text-ink-muted">Optional</span>}
-            </label>
+            <div className="flex items-center justify-between gap-3">
+                <label htmlFor={htmlFor} className="flex items-baseline gap-2 text-[15px] font-medium text-ink-2">
+                    {label}
+                    {optional && <span className="text-[13px] font-normal text-ink-muted">Optional</span>}
+                </label>
+                {action}
+            </div>
             {children}
             {hint && <p className="text-[13px] leading-relaxed text-ink-muted">{hint}</p>}
         </div>
