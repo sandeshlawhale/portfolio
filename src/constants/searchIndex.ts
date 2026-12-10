@@ -61,33 +61,6 @@ export const searchIndex: SearchItem[] = [
     href: "/",
   },
 
-  // 🔹 Stack Page
-  {
-    title: "Frontend Stack",
-    content: "React, Tailwind CSS, HTML5, CSS3, JS",
-    href: "/skills",
-  },
-  {
-    title: "Backend Stack",
-    content: "Node.js, Express.js, REST APIs",
-    href: "/skills",
-  },
-  {
-    title: "Database Stack",
-    content: "MongoDB, Firebase Firestore",
-    href: "/skills",
-  },
-  {
-    title: "versioning and other",
-    content: "Git, GitHub, Postman, Figma",
-    href: "/skills",
-  },
-  {
-    title: "work setup",
-    content: "My current work setup and tools.",
-    href: "/skills#setup",
-  },
-
   // 🔹 About Page
   {
     title: "About Me",

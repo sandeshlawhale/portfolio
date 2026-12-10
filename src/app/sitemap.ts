@@ -11,7 +11,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "", priority: 1 },
     { path: "/projects", priority: 0.9 },
     { path: "/about", priority: 0.8 },
-    { path: "/skills", priority: 0.7 },
     { path: "/contact", priority: 0.7 },
     { path: "/testimonials", priority: 0.6 },
   ];
