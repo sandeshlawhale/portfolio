@@ -124,7 +124,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                     aria-label="Admin"
                     className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
                 >
-                    <ul className="mx-auto grid max-w-xl grid-cols-5">
+                    <ul className="mx-auto grid max-w-xl grid-cols-6">
                         {adminNavItems.map((item) => {
                             const on = isCurrent(pathname, item.href);
                             return (
@@ -133,13 +133,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                                         href={item.href}
                                         aria-current={on ? "page" : undefined}
                                         className={cn(
-                                            "flex min-h-[60px] flex-col items-center justify-center gap-1 text-[12px] transition-colors",
+                                            "flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11.5px] tracking-tight transition-colors",
                                             on ? "font-medium text-ink" : "text-ink-muted"
                                         )}
                                     >
                                         <span
                                             className={cn(
-                                                "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+                                                "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
                                                 on && "bg-surface-2"
                                             )}
                                         >
