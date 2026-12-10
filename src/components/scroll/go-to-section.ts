@@ -3,6 +3,18 @@ import { navigate } from "@/components/transition/page-transition";
 
 type Router = { push: (href: string) => void };
 
+/**
+ * The main link an Alt+1–5 press asks for (Option+1–5 on a Mac), or undefined. Read from the
+ * physical key, since Option+digit types a symbol on a Mac; Ctrl+Alt is AltGr, so it's left alone.
+ */
+export function linkForShortcut<L extends { key: string }>(e: KeyboardEvent, links: L[]) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return undefined;
+  return links.find((l) => e.code === `Digit${l.key}`);
+}
+
+/** How a main link's shortcut is written: "Alt 1", or "⌥1" on a Mac. */
+export const shortcutLabel = (key: string, mac: boolean) => (mac ? `⌥${key}` : `Alt ${key}`);
+
 /** Opens one of the main links: its own page when it has one, otherwise its home page section. */
 export function openLink(link: { id: string; page?: string }, router: Router) {
   if (link.page) {

@@ -10,7 +10,7 @@ import { searchIndex } from "@/constants/searchIndex";
 import { MyData, SectionLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
 import { useShift } from "@/components/theme/use-shift";
-import { goToSection, openLink } from "@/components/scroll/go-to-section";
+import { goToSection, openLink, shortcutLabel } from "@/components/scroll/go-to-section";
 import { navigate } from "@/components/transition/page-transition";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +39,11 @@ export default function CommandPalette() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const [mac, setMac] = useState(false);
+
+  useEffect(() => {
+    setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
+  }, []);
 
   const fuse = useMemo(() => new Fuse(searchIndex, { keys: ["title", "content"], threshold: 0.3 }), []);
 
@@ -62,7 +67,7 @@ export default function CommandPalette() {
         id: `page-${l.id}`,
         group: "Pages" as const,
         title: l.title,
-        hint: l.key,
+        hint: shortcutLabel(l.key, mac),
         icon: <ArrowUpRight className="size-4" aria-hidden />,
         run: () => openLink(l, router),
       })),
@@ -94,7 +99,7 @@ export default function CommandPalette() {
         run: () => window.open(MyData.retro, "_blank", "noopener"),
       },
     ],
-    [router, shift, toggle]
+    [router, shift, toggle, mac]
   );
 
   const commands: Command[] = useMemo(() => {

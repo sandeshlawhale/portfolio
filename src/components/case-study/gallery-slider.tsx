@@ -9,12 +9,20 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  * faint arrows appear on hover (and on keyboard focus); dashes below show how many there are and which
  * one is showing, in the accent colour.
  */
+/** The distance from one slide to the next: a slide's width plus the gap between slides. */
+const step = (el: HTMLElement) => {
+  const [a, b] = el.children as unknown as HTMLElement[];
+  return Math.max(b ? b.offsetLeft - a.offsetLeft : el.clientWidth, 1);
+};
+
 export default function GallerySlider({ images, name }: { images: string[]; name: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const count = images.length;
 
-  // Which slide is showing, from the scroll position (works for swipes, trackpads and the buttons alike)
+  // Which slide is showing, from the scroll position (works for swipes, trackpads and the buttons alike).
+  // On phones a slide is narrower than the track so the next one peeks in, and the last one can't
+  // reach the left edge: being scrolled to the end means the last slide.
   useEffect(() => {
     const el = track.current;
     if (!el) return;
@@ -22,7 +30,8 @@ export default function GallerySlider({ images, name }: { images: string[]; name
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const i = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
+        const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2;
+        const i = atEnd ? count - 1 : Math.round(el.scrollLeft / step(el));
         setActive(Math.min(Math.max(i, 0), count - 1));
       });
     };
@@ -39,7 +48,7 @@ export default function GallerySlider({ images, name }: { images: string[]; name
       if (!el) return;
       const target = Math.min(Math.max(i, 0), count - 1);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollTo({ left: target * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
+      el.scrollTo({ left: target * step(el), behavior: reduce ? "auto" : "smooth" });
     },
     [count]
   );
@@ -67,14 +76,14 @@ export default function GallerySlider({ images, name }: { images: string[]; name
           aria-label={`${name} gallery, ${count} ${count === 1 ? "image" : "images"}`}
           tabIndex={0}
           onKeyDown={onKeyDown}
-          className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[clamp(10px,1.2vw,16px)] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-4 focus-visible:ring-offset-bg [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto md:gap-0 overscroll-x-contain rounded-[clamp(10px,1.2vw,16px)] outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-4 focus-visible:ring-offset-bg [&::-webkit-scrollbar]:hidden"
         >
           {images.map((src, i) => (
             <figure
               key={src}
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}`}
-              className="relative aspect-[16/10] w-full shrink-0 snap-start overflow-hidden bg-surface"
+              className="relative aspect-[16/10] w-[88%] shrink-0 snap-start overflow-hidden rounded-[clamp(10px,1.2vw,16px)] bg-surface md:w-full md:rounded-none"
             >
               <Image
                 src={src}
@@ -124,8 +133,8 @@ export default function GallerySlider({ images, name }: { images: string[]; name
             >
               <span
                 aria-hidden
-                className={`block h-[3px] w-6 rounded-full transition-colors duration-300 ${
-                  i === active ? "bg-signal" : "bg-[var(--line-2)] group-hover/dash:bg-[var(--ink-faint)]"
+                className={`block h-[3px] rounded-full transition-[width,background-color] duration-300 ${
+                  i === active ? "w-8 bg-signal" : "w-6 bg-mutedText/70 group-hover/dash:bg-mutedText"
                 }`}
               />
             </button>
