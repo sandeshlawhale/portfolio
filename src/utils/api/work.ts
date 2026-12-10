@@ -21,12 +21,8 @@ export const getWorkById = async (id: string) => {
 };
 
 export const createWork = async (workData: FormData) => {
-    const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/api/works`, {
         method: "POST",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
         body: workData,
     });
 
@@ -38,12 +34,8 @@ export const createWork = async (workData: FormData) => {
 };
 
 export const updateWork = async (id: string, workData: FormData) => {
-    const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/api/works/${id}`, {
         method: "PATCH",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
         body: workData,
     });
 
@@ -55,12 +47,8 @@ export const updateWork = async (id: string, workData: FormData) => {
 };
 
 export const deleteWork = async (id: string) => {
-    const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/api/works/${id}`, {
         method: "DELETE",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
     });
 
     if (!res.ok) {

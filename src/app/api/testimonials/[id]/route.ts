@@ -7,7 +7,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: NextRequest, { params }: RouteParams) {
     try {
-        const auth = verifyAdmin(req);
+        const auth = await verifyAdmin();
         if (auth.error) {
             return createErrorResponse(auth.error, auth.status!);
         }
@@ -50,7 +50,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
 export async function DELETE(req: NextRequest, { params }: RouteParams) {
     try {
-        const auth = verifyAdmin(req);
+        const auth = await verifyAdmin();
         if (auth.error) {
             return createErrorResponse(auth.error, auth.status!);
         }

@@ -5,7 +5,7 @@ import { verifyAdmin, createErrorResponse } from "@/utils/backend/auth";
 
 export async function GET(req: NextRequest) {
     try {
-        const auth = verifyAdmin(req);
+        const auth = await verifyAdmin();
         if (auth.error) {
             return createErrorResponse(auth.error, auth.status!);
         }

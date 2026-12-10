@@ -3,12 +3,8 @@ import { getBaseUrl } from "./baseUrl";
 const API_URL = getBaseUrl();
 
 export const getAllTestimonialsAdmin = async () => {
-    const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/api/testimonials`, {
         cache: "no-store",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
     });
     if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
@@ -18,12 +14,10 @@ export const getAllTestimonialsAdmin = async () => {
 };
 
 export const updateTestimonialStatus = async (id: string, updates: { isActive?: boolean; isFeatured?: boolean }) => {
-    const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/api/testimonials/${id}`, {
         method: "PATCH",
         headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(updates),
     });
@@ -36,12 +30,8 @@ export const updateTestimonialStatus = async (id: string, updates: { isActive?: 
 };
 
 export const deleteTestimonial = async (id: string) => {
-    const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/api/testimonials/${id}`, {
         method: "DELETE",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
     });
 
     if (!res.ok) {

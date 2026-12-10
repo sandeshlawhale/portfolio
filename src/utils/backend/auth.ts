@@ -1,26 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
+import { NextResponse } from "next/server";
+import { auth, isAdminEmail } from "@/auth";
 
-export const verifyAdmin = (req: NextRequest) => {
-    const authHeader = req.headers.get("authorization");
+/**
+ * Checks, on the server, that the request comes from the admin's session (the Auth.js cookie).
+ * Every admin API route calls this, so the email is checked again on each request, not only
+ * at sign-in.
+ */
+export const verifyAdmin = async () => {
+    const session = await auth();
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return { error: "No token provided", status: 401 };
+    if (!session?.user) {
+        return { error: "Not signed in", status: 401 };
     }
-
-    const token = authHeader.split(" ")[1];
-
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { user: string };
-
-        if (decoded.user !== "admin") {
-            return { error: "Not authorized user!", status: 403 };
-        }
-
-        return { decoded, authorized: true };
-    } catch {
-        return { error: "Token invalid or expired", status: 401 };
+    if (!isAdminEmail(session.user.email)) {
+        return { error: "Not authorized user!", status: 403 };
     }
+    return { authorized: true as const, email: session.user.email };
 };
 
 export const createErrorResponse = (error: string, status: number) => {

@@ -27,12 +27,8 @@ export const getProjectById = async (id: string) => {
 };
 
 export const createProject = async (formData: FormData) => {
-  const token = localStorage.getItem("token");
   const res = await fetch(`${API_URL}/api/projects`, {
     method: "POST",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-    },
     body: formData,
   });
   if (!res.ok) {
@@ -43,12 +39,8 @@ export const createProject = async (formData: FormData) => {
 };
 
 export const updateProject = async (id: string, formData: FormData) => {
-  const token = localStorage.getItem("token");
   const res = await fetch(`${API_URL}/api/projects/${id}`, {
     method: "PATCH",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-    },
     body: formData,
   });
   if (!res.ok) {
@@ -59,12 +51,8 @@ export const updateProject = async (id: string, formData: FormData) => {
 };
 
 export const deleteProject = async (id: string) => {
-  const token = localStorage.getItem("token");
   const res = await fetch(`${API_URL}/api/projects/${id}`, {
     method: "DELETE",
-    headers: {
-      "Authorization": `Bearer ${token}`,
-    },
   });
   if (!res.ok) {
     const error = await res.json();

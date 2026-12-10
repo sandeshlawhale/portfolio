@@ -1,11 +1,13 @@
 export const getBaseUrl = () => {
+    // In the browser, always call the site the page came from, so the admin's session cookie
+    // goes along with the request (a different host or port wouldn't carry it).
+    if (typeof window !== "undefined") {
+        return "";
+    }
+
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
     if (apiUrl && apiUrl !== "undefined") {
         return apiUrl;
-    }
-
-    if (typeof window !== "undefined") {
-        return ""; // Fallback for relative paths if needed
     }
 
     // On the server

@@ -25,7 +25,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
     try {
-        const auth = verifyAdmin(req);
+        const auth = await verifyAdmin();
         if (auth.error) {
             return createErrorResponse(auth.error, auth.status!);
         }

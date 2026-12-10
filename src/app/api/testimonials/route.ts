@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
         await connectDB();
         
         // Check if requester is admin
-        const auth = verifyAdmin(req);
+        const auth = await verifyAdmin();
         
         const { searchParams } = new URL(req.url);
         const limit = parseInt(searchParams.get("limit") || "0");

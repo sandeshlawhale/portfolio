@@ -30,11 +30,7 @@ export const trackEvent = async (event: AnalyticsEvent) => {
 };
 
 export const getAnalyticsStats = async (days = 7) => {
-    const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/api/analytics/stats?days=${days}`, {
-        headers: {
-            "Authorization": `Bearer ${token}`,
-        },
         cache: "no-store",
     });
     if (!res.ok) {

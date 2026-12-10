@@ -16,15 +16,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { LogOut, Terminal } from "lucide-react";
 import { adminNavItems } from "@/constants/admin-nav";
+import { signOutAdmin } from "@/lib/auth-actions";
 
 export default function AdminSidebar() {
     const router = useRouter();
     const pathname = usePathname();
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        router.push("/");
-    };
+    // Ends the Auth.js session (clears its cookie) and goes to the sign-in page
+    const handleLogout = () => signOutAdmin();
 
     return (
         <Sidebar

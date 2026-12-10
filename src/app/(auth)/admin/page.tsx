@@ -54,7 +54,6 @@ type TrendRow = {
 export default function AdminPage() {
     const router = useRouter();
     const { setDataLoaded } = useAppContext();
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [loading, setLoading] = useState(true);
     const [days, setDays] = useState(7);
     const [stats, setStats] = useState<AnalyticsResponse | null>(null);
@@ -119,17 +118,10 @@ export default function AdminPage() {
         }
     }, [days, setDataLoaded]);
 
+    // The middleware only lets the admin reach this page, so load straight away
     useEffect(() => {
-        const token = localStorage.getItem("token");
-        if (!token) {
-            router.push("/login");
-        } else {
-            setIsAuthenticated(true);
-            fetchDashboardData();
-        }
-    }, [router, days, fetchDashboardData]);
-
-    if (!isAuthenticated) return null;
+        fetchDashboardData();
+    }, [fetchDashboardData]);
 
     const totalViews = stats?.categoryViews?.reduce((acc, curr) => acc + curr.count, 0) || 0;
 
