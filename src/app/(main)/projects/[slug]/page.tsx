@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 
@@ -14,6 +13,7 @@ import CaseHero from "@/components/case-study/case-hero";
 import RichText, { hasText } from "@/components/case-study/rich-text";
 import Quote from "@/components/case-study/quote";
 import NextProject from "@/components/case-study/next-project";
+import GallerySlider from "@/components/case-study/gallery-slider";
 
 export const revalidate = 60;
 
@@ -41,12 +41,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** One labelled block of the story: mono label on the left, prose on the right. */
+/** Vertical padding shared by every block on a case study page */
+const SECTION_Y = "py-[clamp(32px,4.5vw,64px)]";
+
+/**
+ * One labelled block: mono label on the left, content on the right at the reading width
+ * (68 characters of the 17px body text), so the overview, gallery and quote all line up.
+ */
 function Chapter({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-4 border-t border-line py-[clamp(40px,6vw,88px)] md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] md:gap-6">
+    <section className={`grid gap-4 border-t border-line md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] md:gap-6 ${SECTION_Y}`}>
       <h2 className="label-mono self-start text-mutedText md:sticky md:top-24">{label}</h2>
-      <Fadeup>{children}</Fadeup>
+      <Fadeup>
+        <div className="max-w-[68ch] text-[17px]">{children}</div>
+      </Fadeup>
     </section>
   );
 }
@@ -93,7 +101,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <div className="px-gutter w-full">
           {/* Facts, stack and links */}
           <Fadeup>
-            <div className="grid gap-y-8 pt-[clamp(32px,5vw,64px)] pb-[clamp(40px,6vw,88px)] md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] md:gap-x-6">
+            <div className="grid gap-y-8 pt-[clamp(24px,4vw,48px)] pb-[clamp(32px,4.5vw,64px)] md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] md:gap-x-6">
               <dl className="label-mono grid grid-cols-2 content-start gap-x-4 gap-y-5 md:grid-cols-1">
                 {facts
                   .filter(([, v]) => v)
@@ -148,42 +156,20 @@ export default async function CaseStudyPage({ params }: Props) {
             .filter(([, html]) => hasText(html))
             .map(([label, html]) => (
               <Chapter key={label} label={label}>
-                <RichText html={html!} className="max-w-[68ch] text-[17px] text-mutedText" />
+                <RichText html={html!} className="text-mutedText" />
               </Chapter>
             ))}
 
-          {/* Gallery */}
           {project.gallery && project.gallery.length > 0 && (
-            <section aria-label="Gallery" className="grid gap-3 border-t border-line py-[clamp(40px,6vw,88px)] md:grid-cols-2 md:gap-4">
-              {project.gallery.map((src, i) => (
-                <Fadeup key={src} delay={(i % 2) * 0.08}>
-                  <figure
-                    className={`relative overflow-hidden rounded-[clamp(10px,1.2vw,16px)] bg-surface ${
-                      i === 0 ? "aspect-[16/9] md:col-span-2" : "aspect-[4/3]"
-                    }`}
-                  >
-                    <Image
-                      src={src}
-                      alt={`${project.name}, image ${i + 1}`}
-                      fill
-                      sizes={i === 0 ? "100vw" : "(min-width: 768px) 50vw, 100vw"}
-                      className="object-cover object-top"
-                    />
-                  </figure>
-                </Fadeup>
-              ))}
-            </section>
+            <Chapter label="Gallery">
+              <GallerySlider images={project.gallery} name={project.name} />
+            </Chapter>
           )}
 
-          {/* Testimonial */}
           {testimonial && (
-            <section aria-label="What the client said" className="border-t border-line py-[clamp(56px,8vw,120px)]">
-              <Fadeup>
-                <div className="max-w-[920px] md:ml-[30%]">
-                  <Quote testimonial={testimonial} />
-                </div>
-              </Fadeup>
-            </section>
+            <Chapter label="What the client says">
+              <Quote testimonial={testimonial} />
+            </Chapter>
           )}
         </div>
 

@@ -10,7 +10,7 @@ export default function NextProject({ project }: { project: Project }) {
   return (
     <Link
       href={`/projects/${projectSlug(project)}`}
-      className="group/next relative block w-full overflow-hidden border-t border-line px-gutter py-[clamp(48px,8vw,120px)]"
+      className="group/next relative block w-full overflow-hidden border-t border-line px-gutter py-[clamp(40px,6vw,88px)]"
     >
       <span className="label-mono text-mutedText">Next project</span>
       <span className="mt-4 flex items-end justify-between gap-6">
