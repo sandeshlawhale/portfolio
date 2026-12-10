@@ -33,8 +33,10 @@ export default async function ProjectsPage({ searchParams }: Props) {
       <div className="w-full">
         <PageHead
           title="All work"
+          accent="work"
+          count={projects.length}
           kicker="Index"
-          meta={`${String(projects.length).padStart(2, "0")} ${projects.length === 1 ? "project" : "projects"}`}
+          meta={`${projects.length} ${projects.length === 1 ? "project" : "projects"}`}
           intro="Web apps, AI products and a few mobile apps. Each one opens into the story of how it was built."
         />
         {projects.length > 0 ? (

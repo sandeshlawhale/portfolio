@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
 
 import { getCaseStudy, getPublishedProjects } from "@/lib/data";
 import { projectSlug } from "@/utils/slug";
-import { getTechIcon } from "@/utils/tech-icon";
-import StackBadge from "@/components/ui/stack-badge";
 import Fadeup from "@/components/ui/fadeup";
 import Footer from "@/components/footer/footer";
 import PageReady from "@/components/home/page-ready";
@@ -78,11 +75,53 @@ export default async function CaseStudyPage({ params }: Props) {
     ["Team", q.team && q.team !== "Solo" ? q.team : undefined],
   ];
 
+  type Cell = { label: string; value: React.ReactNode; wide?: boolean };
+  const row: Cell[] = facts.filter(([, v]) => v).map(([label, v]) => ({ label, value: v }));
+  if (project.techStack.length > 0) {
+    row.push({
+      label: "Stack",
+      wide: true,
+      value: (
+        <ul className="flex flex-wrap gap-1.5 normal-case tracking-normal" aria-label="Technologies">
+          {project.techStack.map((t) => (
+            <li key={t} className="rounded-md border border-line px-[9px] py-[5px] font-mono text-[11.5px] leading-none text-mutedText">
+              {t}
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  }
+
   const links = [
-    project.links.live && { label: "Live site", url: project.links.live },
-    project.links.github && { label: "Source code", url: project.links.github },
+    project.links.live && { label: "Live", url: project.links.live },
+    project.links.github && { label: "Code", url: project.links.github },
     ...(project.links.other || []).filter((l) => l.url).map((l) => ({ label: l.label || "Link", url: l.url })),
   ].filter(Boolean) as { label: string; url: string }[];
+  if (links.length > 0) {
+    row.push({
+      label: "Links",
+      value: (
+        <span className="flex flex-wrap items-center gap-x-2">
+          {links.map((l, i) => (
+            <span key={l.url} className="inline-flex items-center gap-x-2">
+              {i > 0 && <span aria-hidden className="text-mutedText">·</span>}
+              <a
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-my-2 inline-flex items-center gap-1 py-2 underline-offset-4 transition-colors hover:text-signal hover:underline"
+              >
+                {l.label}
+                <span aria-hidden>↗</span>
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </span>
+          ))}
+        </span>
+      ),
+    });
+  }
 
   // One Overview, written and split up however you like in the admin panel's description
   const chapters: [string, string | undefined][] = [["Overview", project.description]];
@@ -99,56 +138,19 @@ export default async function CaseStudyPage({ params }: Props) {
         />
 
         <div className="px-gutter w-full">
-          {/* Facts, stack and links */}
+          {/* One row of facts, stack and links (as in the prototype); the Overview's top rule closes it */}
           <Fadeup>
-            <div className="grid gap-y-8 pt-[clamp(24px,4vw,48px)] pb-[clamp(32px,4.5vw,64px)] md:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] md:gap-x-6">
-              <dl className="label-mono grid grid-cols-2 content-start gap-x-4 gap-y-5 md:grid-cols-1">
-                {facts
-                  .filter(([, v]) => v)
-                  .map(([k, v]) => (
-                    <div key={k}>
-                      <dt className="text-mutedText">{k}</dt>
-                      <dd className="mt-1 text-[13px] normal-case tracking-normal text-ink">{v}</dd>
-                    </div>
-                  ))}
-              </dl>
-
-              <div className="flex flex-col gap-8">
-                {project.techStack.length > 0 && (
-                  <div>
-                    <p className="label-mono mb-3 text-mutedText">Stack</p>
-                    <ul className="flex flex-wrap gap-1.5" aria-label="Technologies">
-                      {project.techStack.map((t) => (
-                        <li key={t}>
-                          <StackBadge name={t} icon={getTechIcon(t)} width={14} height={14} />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {links.length > 0 && (
-                  <ul className="flex flex-wrap gap-2" aria-label="Project links">
-                    {links.map((l, i) => (
-                      <li key={l.url}>
-                        <a
-                          href={l.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm transition ${
-                            i === 0
-                              ? "bg-signal font-medium text-on-signal hover:brightness-110"
-                              : "border border-line hover:border-ink"
-                          }`}
-                        >
-                          {l.label} <ArrowUpRight className="size-4" aria-hidden />
-                          <span className="sr-only">(opens in a new tab)</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
+            <dl
+              className="label-mono mt-[clamp(24px,3vw,32px)] grid grid-cols-2 gap-x-5 gap-y-6 border-t border-line py-[22px] md:grid-cols-[var(--cols)]"
+              style={{ "--cols": row.map((c) => (c.wide ? "minmax(0,2fr)" : "minmax(0,1fr)")).join(" ") } as React.CSSProperties}
+            >
+              {row.map((c) => (
+                <div key={c.label} className={c.wide ? "col-span-2 md:col-span-1" : undefined}>
+                  <dt className="text-mutedText">{c.label}</dt>
+                  <dd className="mt-1.5 text-ink">{c.value}</dd>
+                </div>
+              ))}
+            </dl>
           </Fadeup>
 
           {/* The story */}

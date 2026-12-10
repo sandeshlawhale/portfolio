@@ -36,11 +36,24 @@ export default function CaseHero({
         animate={show ? { opacity: 1 } : undefined}
         transition={{ duration: 0.6, delay: 0.1 }}
       >
-        <Link href="/projects" className="group inline-flex min-h-11 items-center gap-2 hover:text-ink">
-          <ArrowLeft className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />
-          All work
-        </Link>
-        <span>
+        {/* Where you are: back to the list, then this project */}
+        <nav aria-label="Breadcrumb" className="min-w-0">
+          <ol className="flex min-w-0 items-center gap-2">
+            <li className="shrink-0">
+              <Link href="/projects" className="group inline-flex min-h-11 items-center gap-2 hover:text-ink">
+                <ArrowLeft className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />
+                Work
+              </Link>
+            </li>
+            <li aria-hidden className="shrink-0">
+              /
+            </li>
+            <li aria-current="page" className="truncate text-ink">
+              {project.name}
+            </li>
+          </ol>
+        </nav>
+        <span className="shrink-0">
           Case study {String(index).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
       </motion.div>

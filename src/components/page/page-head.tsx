@@ -17,6 +17,7 @@ export default function PageHead({
   meta,
   intro,
   accent,
+  count,
 }: {
   title: string;
   /** A word of the title to set in the signal colour, e.g. "talk" in "Let's talk". */
@@ -28,6 +29,8 @@ export default function PageHead({
   meta?: React.ReactNode;
   /** Lead line under the rule. */
   intro?: React.ReactNode;
+  /** A small raised number after the title, e.g. how many projects an index page lists. */
+  count?: number;
 }) {
   const { isPageLoading } = useAppContext();
   const reduce = useReducedMotion();
@@ -80,6 +83,16 @@ export default function PageHead({
             })}
           </span>
         ))}
+        {count !== undefined && (
+          <motion.sup
+            aria-hidden
+            {...fade(0.5)}
+            className="ml-[0.12em] inline-block align-top font-mono text-[clamp(14px,1.6vw,26px)] font-normal tracking-[0.02em] text-mutedText"
+            style={{ verticalAlign: "top", lineHeight: 1, marginTop: "0.18em" }}
+          >
+            ({String(count).padStart(2, "0")})
+          </motion.sup>
+        )}
       </h1>
 
       <motion.div

@@ -4,13 +4,13 @@ import { ArrowRight } from "lucide-react";
 import type { Project } from "@/types";
 import { projectSlug } from "@/utils/slug";
 
-/** Full-width link to the next case study; its screenshot slides in on hover. */
+/** Full-width link to the next case study; its screenshot slides in on hover. Only clipped sideways, so its shadow can spill past the top and bottom. */
 export default function NextProject({ project }: { project: Project }) {
   const cover = typeof project.image === "string" ? project.image : "";
   return (
     <Link
       href={`/projects/${projectSlug(project)}`}
-      className="group/next relative block w-full overflow-hidden border-t border-line px-gutter py-[clamp(40px,6vw,88px)]"
+      className="group/next relative block w-full overflow-x-clip border-t border-line px-gutter py-[clamp(40px,6vw,88px)]"
     >
       <span className="label-mono text-mutedText">Next project</span>
       <span className="mt-4 flex items-end justify-between gap-6">
