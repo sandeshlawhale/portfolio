@@ -32,6 +32,38 @@ interface RichTextEditorProps {
   placeholder?: string;
 }
 
+function ToolbarButton({
+  onClick,
+  isActive,
+  disabled = false,
+  children,
+  title,
+}: {
+  onClick: () => void;
+  isActive?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
+  title: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-label={title}
+      aria-pressed={isActive === undefined ? undefined : isActive}
+      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+        isActive ? "bg-ink text-bg" : "text-ink-muted hover:bg-surface-2 hover:text-ink"
+      } disabled:pointer-events-none disabled:opacity-30`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const Divider = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line-2" />;
+
 export default function RichTextEditor({ value, onChange, placeholder = "Write something..." }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -44,7 +76,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: "text-[#adc6ff] hover:underline cursor-pointer",
+          class: "underline underline-offset-4 cursor-pointer",
         },
       }),
       Placeholder.configure({
@@ -54,7 +86,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
     content: value,
     editorProps: {
       attributes: {
-        class: "prose prose-invert max-w-none focus:outline-none min-h-[200px] p-4 text-[#e5e1e4] text-sm leading-relaxed outline-none overflow-y-auto",
+        class: "max-w-none min-h-[220px] px-4 py-3 text-base leading-relaxed text-ink outline-none",
       },
     },
     onUpdate: ({ editor }) => {
@@ -93,38 +125,10 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
     return null;
   }
 
-  const ToolbarButton = ({ 
-    onClick, 
-    isActive, 
-    disabled = false, 
-    children, 
-    title 
-  }: { 
-    onClick: () => void; 
-    isActive?: boolean; 
-    disabled?: boolean; 
-    children: React.ReactNode; 
-    title: string;
-  }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className={`p-2 rounded transition-all flex items-center justify-center hover:bg-[#201f22] ${
-        isActive 
-          ? "bg-[#adc6ff]/20 text-[#adc6ff] font-bold" 
-          : "text-[#c2c6d6] hover:text-[#e5e1e4]"
-      } disabled:opacity-30 disabled:hover:bg-transparent`}
-    >
-      {children}
-    </button>
-  );
-
   return (
-    <div className="w-full bg-[#030303] border border-[#27272a] rounded-xl overflow-hidden focus-within:border-[#adc6ff] focus-within:ring-4 focus-within:ring-[#adc6ff]/10 transition-all">
+    <div className="w-full overflow-hidden rounded-xl border border-field-line bg-bg transition-colors focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/25">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1 p-2 bg-[#0c0c0e] border-b border-[#27272a]">
+      <div role="toolbar" aria-label="Formatting" className="no-scrollbar flex items-center gap-0.5 overflow-x-auto border-b border-line bg-surface-2/60 p-1.5">
         <ToolbarButton
           title="Undo"
           onClick={() => editor.chain().focus().undo().run()}
@@ -140,7 +144,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
           <Redo className="w-4 h-4" />
         </ToolbarButton>
 
-        <div className="w-[1px] h-6 bg-[#27272a] mx-1" />
+        <Divider />
 
         <ToolbarButton
           title="Bold (Ctrl+B)"
@@ -164,7 +168,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
           <UnderlineIcon className="w-4 h-4" />
         </ToolbarButton>
 
-        <div className="w-[1px] h-6 bg-[#27272a] mx-1" />
+        <Divider />
 
         <ToolbarButton
           title="Heading 1"
@@ -188,7 +192,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
           <Heading3 className="w-4 h-4" />
         </ToolbarButton>
 
-        <div className="w-[1px] h-6 bg-[#27272a] mx-1" />
+        <Divider />
 
         <ToolbarButton
           title="Bullet List"
@@ -212,7 +216,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
           <Quote className="w-4 h-4" />
         </ToolbarButton>
 
-        <div className="w-[1px] h-6 bg-[#27272a] mx-1" />
+        <Divider />
 
         <ToolbarButton
           title="Inline Code"
@@ -232,20 +236,20 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
           <PopoverTrigger asChild>
             <button
               type="button"
-              title="Add Link"
-              className={`p-2 rounded transition-all flex items-center justify-center hover:bg-[#201f22] ${
-                editor.isActive("link") 
-                  ? "bg-[#adc6ff]/20 text-[#adc6ff] font-bold" 
-                  : "text-[#c2c6d6] hover:text-[#e5e1e4]"
+              title="Link"
+              aria-label="Link"
+              aria-pressed={editor.isActive("link")}
+              className={`inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                editor.isActive("link") ? "bg-ink text-bg" : "text-ink-muted hover:bg-surface-2 hover:text-ink"
               }`}
             >
               <LinkIcon className="w-4 h-4" />
             </button>
           </PopoverTrigger>
-          <PopoverContent className="w-80 bg-[#131315] border border-[#424754] text-[#e5e1e4] p-4 shadow-xl rounded-xl space-y-3" align="start">
+          <PopoverContent className="w-[min(320px,calc(100vw-24px))] space-y-3 rounded-2xl border border-line-2 bg-surface p-4 text-ink shadow-xl" align="start">
             <div className="space-y-1">
-              <h4 className="text-xs font-semibold text-[#adc6ff]">Edit Link</h4>
-              <p className="text-[10px] text-[#c2c6d6]">Enter URL to link to the selected text</p>
+              <h4 className="text-[15px] font-semibold">Link</h4>
+              <p className="text-[13px] text-ink-muted">Paste the address for the selected text.</p>
             </div>
             <div className="flex gap-2">
               <Input 
@@ -253,7 +257,9 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
                 placeholder="https://example.com"
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
-                className="bg-[#030303] border border-[#27272a] rounded-lg text-xs text-[#e5e1e4] focus-visible:border-[#adc6ff] focus-visible:ring-[#adc6ff]/20"
+                inputMode="url"
+                aria-label="Link address"
+                className="h-11 rounded-xl border-field-line bg-bg text-base text-ink focus-visible:border-signal focus-visible:ring-signal/25"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -267,7 +273,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
                 <button
                   type="button"
                   onClick={removeLink}
-                  className="px-3 py-1.5 bg-[#93000a] text-[#ffdad6] rounded-lg font-bold text-[11px] hover:brightness-110 active:scale-95 transition-all"
+                  className="min-h-10 rounded-full px-4 text-sm font-medium text-danger transition-colors hover:bg-danger/10 cursor-pointer"
                 >
                   Remove
                 </button>
@@ -275,7 +281,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
               <button
                 type="button"
                 onClick={saveLink}
-                className="px-3 py-1.5 bg-[#adc6ff] text-[#002e6a] rounded-lg font-bold text-[11px] hover:brightness-110 active:scale-95 transition-all"
+                className="min-h-10 rounded-full bg-signal px-4 text-sm font-medium text-on-signal transition hover:brightness-110 cursor-pointer"
               >
                 Apply
               </button>
@@ -296,13 +302,13 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
           .ProseMirror p.is-empty::before {
             content: attr(data-placeholder);
             float: left;
-            color: #424754;
+            color: var(--ink-muted);
             pointer-events: none;
             height: 0;
           }
           .ProseMirror {
             outline: none;
-            min-height: 200px;
+            min-height: 220px;
           }
           .ProseMirror ul {
             list-style-type: disc;
@@ -315,29 +321,29 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
             margin: 0.5rem 0;
           }
           .ProseMirror blockquote {
-            border-left: 3px solid #adc6ff;
+            border-left: 3px solid var(--signal);
             padding-left: 1rem;
-            color: #c2c6d6;
+            color: var(--ink-2);
             font-style: italic;
             margin: 0.8rem 0;
           }
           .ProseMirror code {
-            background-color: #201f22;
-            color: #ffb4ab;
+            background-color: var(--surface-2);
+            color: var(--ink);
             padding: 0.2rem 0.4rem;
             border-radius: 4px;
-            font-family: monospace;
+            font-family: var(--font-geist-mono), monospace;
             font-size: 0.85em;
           }
           .ProseMirror pre {
-            background-color: #131315;
-            color: #e5e1e4;
+            background-color: var(--surface);
+            color: var(--ink);
             padding: 0.8rem;
             border-radius: 8px;
-            font-family: monospace;
+            font-family: var(--font-geist-mono), monospace;
             overflow-x: auto;
             margin: 0.8rem 0;
-            border: 1px solid #27272a;
+            border: 1px solid var(--line);
           }
           .ProseMirror pre code {
             background-color: transparent;
@@ -365,12 +371,13 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write s
           }
           .ProseMirror hr {
             border: none;
-            border-top: 1px solid #27272a;
+            border-top: 1px solid var(--line-2);
             margin: 1.5rem 0;
           }
           .ProseMirror a {
-            color: #adc6ff;
+            color: inherit;
             text-decoration: underline;
+            text-underline-offset: 4px;
             cursor: pointer;
           }
         `}</style>

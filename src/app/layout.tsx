@@ -31,8 +31,9 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-// Runs before paint: skip the boot loader after the first page of a session, or when reduced motion is on
-const bootScript = `try{if(sessionStorage.getItem("booted")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.booted="1"}catch(e){}`;
+// Runs before paint: skip the boot loader after the first page of a session, when reduced motion is on,
+// or on the admin and sign-in pages (a tool shouldn't make its owner wait)
+const bootScript = `try{if(sessionStorage.getItem("booted")||/^\\/(admin|login)(\\/|$)/.test(location.pathname)||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.booted="1"}catch(e){}`;
 
 const SITE_URL = "https://sandeshlawhale.vercel.app";
 const SITE_NAME = "Sandesh Lawhale";

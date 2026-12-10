@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import ProjectForm from "@/components/admin/project-form";
 import { getProjectById } from "@/utils/api/projects";
-import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
-import { useParams } from "next/navigation";
 import { Project } from "@/types";
+import { EmptyState, SkeletonBlock, buttonClass } from "@/components/admin/kit";
 
 export default function EditProjectPage() {
     const params = useParams();
@@ -14,46 +14,41 @@ export default function EditProjectPage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchProject = async () => {
-            try {
-                if (typeof params.id === 'string') {
-                    const data = await getProjectById(params.id);
-                    if (data) {
-                        setProject(data);
-                    } else {
-                        toast.error("Project not found");
-                    }
-                }
-            } catch (error) {
-                toast.error("Failed to fetch project details");
-                console.log("Failed to fetch project details: ", error)
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchProject();
+        if (typeof params.id !== "string") return;
+        getProjectById(params.id)
+            .then((data) => data && setProject(data))
+            .catch((error) => console.log("Failed to fetch project details: ", error))
+            .finally(() => setLoading(false));
     }, [params.id]);
 
-    if (loading) {
-        return (
-            <div className="flex justify-center p-12">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
-        );
-    }
+    if (loading) return <FormSkeleton />;
 
     if (!project) {
         return (
-            <div className="p-12 text-center text-muted-foreground">
-                Project not found.
-            </div>
-        )
+            <EmptyState
+                title="Project not found"
+                body="It may have been deleted, or the link is wrong."
+                action={
+                    <Link href="/admin/projects" className={buttonClass("secondary")}>
+                        Back to projects
+                    </Link>
+                }
+            />
+        );
     }
 
+    return <ProjectForm initialData={project} isEdit={true} />;
+}
+
+function FormSkeleton() {
     return (
-        <div className="w-full max-w-[1440px] mx-auto pt-6 px-4 md:px-10 pb-12">
-            <ProjectForm initialData={project} isEdit={true} />
+        <div aria-busy="true" aria-label="Loading">
+            <SkeletonBlock className="h-5 w-24" />
+            <SkeletonBlock className="mt-4 h-14 w-2/3 max-w-md" />
+            <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+                <SkeletonBlock className="h-96 rounded-2xl" />
+                <SkeletonBlock className="hidden h-64 rounded-2xl lg:block" />
+            </div>
         </div>
     );
 }

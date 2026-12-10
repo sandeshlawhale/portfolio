@@ -1,28 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { getAllResumes, deleteResume, updateResume } from "@/utils/api/resume";
+import { ExternalLink, FileText, Link as LinkIcon, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { deleteResume, getAllResumes, updateResume } from "@/utils/api/resume";
 import {
-    Trash2,
-    Edit,
-    Plus,
-    FileText,
-    Link as LinkIcon,
-    ExternalLink,
-    Search,
-    SlidersHorizontal,
-    FileCode
-} from "lucide-react";
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
+    ConfirmDelete,
+    EmptyState,
+    IconButton,
+    PageHeader,
+    Segmented,
+    Select,
+    SkeletonBlock,
+    Spinner,
+    StatusPill,
+    TextInput,
+    buttonClass,
+} from "@/components/admin/kit";
 
 export interface Resume {
     _id: string;
@@ -33,326 +28,217 @@ export interface Resume {
     createdAt: string;
 }
 
+type TypeFilter = "all" | "file" | "link";
+type Sort = "newest" | "oldest" | "alphabetical";
+
+const dateOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 export default function AdminResumePage() {
     const [resumes, setResumes] = useState<Resume[]>([]);
-    const [filteredResumes, setFilteredResumes] = useState<Resume[]>([]);
     const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [filterType, setFilterType] = useState("all");
-    const [sortBy, setSortBy] = useState("newest");
-    const router = useRouter();
+    const [search, setSearch] = useState("");
+    const [type, setType] = useState<TypeFilter>("all");
+    const [sort, setSort] = useState<Sort>("newest");
+    const [activating, setActivating] = useState<string | null>(null);
 
-    const fetchResumes = async () => {
-        setLoading(true);
-        try {
-            const data = await getAllResumes();
-            if (data.success) {
-                setResumes(data.result);
-            }
-        } catch (error) {
-            toast.error("Failed to fetch resumes");
-            console.log("Failed to fetch resumes: ", error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const load = () =>
+        getAllResumes()
+            .then((data) => data.success && setResumes(data.result))
+            .catch(() => toast.error("Couldn't load the résumés. Refresh to try again."))
+            .finally(() => setLoading(false));
 
     useEffect(() => {
-        fetchResumes();
+        load();
     }, []);
 
-    // Filter and Sort Effect
-    useEffect(() => {
-        let result = [...resumes];
-
-        // Search Filter
-        if (searchTerm.trim() !== "") {
-            result = result.filter(r =>
-                r.name.toLowerCase().includes(searchTerm.toLowerCase())
-            );
-        }
-
-        // Type Filter
-        if (filterType !== "all") {
-            result = result.filter(r => r.type === filterType);
-        }
-
-        // Sorting
-        if (sortBy === "newest") {
-            result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        } else if (sortBy === "oldest") {
-            result.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-        } else if (sortBy === "alphabetical") {
-            result.sort((a, b) => a.name.localeCompare(b.name));
-        }
-
-        setFilteredResumes(result);
-    }, [resumes, searchTerm, filterType, sortBy]);
-
-    const handleDelete = async (id: string, name: string, confirmation: string) => {
-        if (confirmation !== `sudo delete ${name}`) {
-            toast.error("Incorrect confirmation command");
-            return;
-        }
-
-        try {
-            await deleteResume(id);
-            toast.success("Resume deleted successfully");
-            fetchResumes();
-        } catch (error) {
-            toast.error("Failed to delete resume");
-            console.log("Failed to delete resume: ", error);
-        }
-    };
-
-    const handleSetActive = async (id: string) => {
+    const setActive = async (id: string) => {
+        setActivating(id);
         try {
             const formData = new FormData();
             formData.append("isActive", "true");
             await updateResume(id, formData);
-            toast.success("Active resume updated");
-            fetchResumes();
-        } catch (error) {
-            toast.error("Failed to set active resume");
-            console.log("Failed to set active resume: ", error);
+            toast.success("The site now links to this résumé");
+            await load();
+        } catch {
+            toast.error("Couldn't change the active résumé. Try again.");
+        } finally {
+            setActivating(null);
         }
     };
 
-    // Card Glow Effect
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        const card = e.currentTarget;
-        const rect = card.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        card.style.setProperty("--mouse-x", `${x}px`);
-        card.style.setProperty("--mouse-y", `${y}px`);
+    const remove = async (id: string) => {
+        try {
+            await deleteResume(id);
+            toast.success("Résumé deleted");
+            await load();
+        } catch {
+            toast.error("Couldn't delete the résumé. Try again.");
+            throw new Error("delete failed");
+        }
     };
 
-
-
-    return (
-        <div className="w-full max-w-[1200px] mx-auto space-y-5 md:space-y-10 p-2">
-            {/* Page Heading Section */}
-            <section className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-white mb-2">Resume Management</h1>
-                    <p className="text-zinc-400 text-lg">Organize and deploy your professional credentials across platforms.</p>
-                </div>
-                <Button
-                    onClick={() => router.push("/admin/resume/add")}
-                    className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-lg font-semibold flex items-center gap-2 shadow-lg shadow-blue-500/10 hover:brightness-110 active:scale-95 transition-all h-auto"
-                >
-                    <Plus className="w-4 h-4" /> Add New Resume
-                </Button>
-            </section>
-
-            {/* Filters & Search Area */}
-            <section className="flex flex-col md:flex-row gap-4 items-center justify-between p-4 md:p-6 bg-[#09090b] border border-[#27272a] rounded-xl">
-                <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
-                    {/* Search */}
-                    <div className="relative w-full sm:w-64">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 w-4 h-4" />
-                        <Input
-                            placeholder="Search resumes..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="bg-[#131315] border border-[#27272a] rounded-lg pl-9 pr-4 py-2 focus:ring-1 focus:ring-blue-500 text-white outline-none w-full placeholder:text-zinc-600"
-                        />
-                    </div>
-                    {/* Filter Type */}
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <SlidersHorizontal className="text-zinc-400 w-4 h-4 hidden sm:block" />
-                        <select
-                            value={filterType}
-                            onChange={(e) => setFilterType(e.target.value)}
-                            className="bg-[#131315] border border-[#27272a] rounded-lg text-sm text-zinc-300 py-2 px-3 focus:ring-1 focus:ring-blue-500 outline-none w-full sm:w-auto"
-                        >
-                            <option value="all">All Types</option>
-                            <option value="file">Files Only</option>
-                            <option value="link">Links Only</option>
-                        </select>
-                    </div>
-                    {/* Sort */}
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <select
-                            value={sortBy}
-                            onChange={(e) => setSortBy(e.target.value)}
-                            className="bg-[#131315] border border-[#27272a] rounded-lg text-sm text-zinc-300 py-2 px-3 focus:ring-1 focus:ring-blue-500 outline-none w-full sm:w-auto"
-                        >
-                            <option value="newest">Newest First</option>
-                            <option value="oldest">Oldest First</option>
-                            <option value="alphabetical">Alphabetical</option>
-                        </select>
-                    </div>
-                </div>
-                <div className="text-zinc-400 text-sm italic w-full md:w-auto text-right">
-                    Showing {filteredResumes.length} Resumes
-                </div>
-            </section>
-
-            {/* Resume List - Premium Card Grid */}
-            {loading ? (
-                <div className="space-y-4">
-                    {[1, 2].map((i) => (
-                        <div key={i} className="border border-[#27272a]/50 rounded-xl p-4 md:p-8 bg-[#09090b]/60 flex flex-col lg:flex-row items-center justify-between gap-4 md:gap-6">
-                            <div className="flex items-start gap-6 flex-1 w-full">
-                                <Skeleton className="w-16 h-16 rounded-xl bg-[#131315]" />
-                                <div className="space-y-3 flex-1">
-                                    <Skeleton className="h-6 bg-[#201f22] rounded w-1/3" />
-                                    <Skeleton className="h-4 bg-[#201f22] rounded w-1/4" />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <section className="grid grid-cols-1 gap-6">
-                    {filteredResumes.length === 0 ? (
-                        <div className="p-16 text-center text-zinc-500 border border-dashed border-[#27272a] rounded-xl bg-[#09090b]">
-                            No resumes found. Create a new one to get started!
-                        </div>
-                    ) : (
-                        filteredResumes.map((resume) => {
-                            const isPDF = resume.url.toLowerCase().endsWith(".pdf");
-                            const isLink = resume.type === "link";
-
-                            return (
-                                <div
-                                    key={resume._id}
-                                    onMouseMove={handleMouseMove}
-                                    className={`relative overflow-hidden group p-4 md:p-8 rounded-xl border transition-all duration-300 flex flex-col lg:flex-row items-center justify-between gap-4 md:gap-6 bg-[#09090b] ${
-                                        resume.isActive
-                                            ? "border-blue-500/30 shadow-[0_0_20px_-5px_rgba(59,130,246,0.15)]"
-                                            : "border-[#27272a] hover:border-[#3f3f46] hover:-translate-y-0.5"
-                                    }`}
-                                >
-                                    {/* Radial mouse glow element */}
-                                    <div
-                                        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
-                                        style={{
-                                            background: `radial-gradient(400px circle at var(--mouse-x, 0px) var(--mouse-y, 0px), rgba(59, 130, 246, 0.08), transparent 40%)`
-                                        }}
-                                    />
-
-                                    {/* Resume Info */}
-                                    <div className="flex items-start gap-6 flex-1 w-full relative z-10">
-                                        <div className={`w-16 h-16 rounded-xl flex items-center justify-center ${
-                                            resume.isActive ? "bg-blue-500/10 text-blue-400" : "bg-[#131315] text-zinc-400"
-                                        }`}>
-                                            {isLink ? (
-                                                <LinkIcon className="w-7 h-7" />
-                                            ) : isPDF ? (
-                                                <FileText className="w-7 h-7" />
-                                            ) : (
-                                                <FileCode className="w-7 h-7" />
-                                            )}
-                                        </div>
-                                        <div className="space-y-1.5 flex-1 min-w-0">
-                                            <div className="flex flex-wrap items-center gap-3">
-                                                <h3 className="font-semibold text-xl text-white truncate max-w-md">{resume.name}</h3>
-                                                {resume.isActive && (
-                                                    <span className="bg-emerald-500/10 text-emerald-400 text-xs px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1.5 font-medium shadow-[0_0_8px_rgba(16,185,129,0.2)]">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                        Active
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-zinc-400 text-sm">
-                                                <span className="capitalize">{resume.type === "file" ? (isPDF ? "PDF Document" : "Word Document") : "External Link"}</span>
-                                                <span className="w-1 h-1 rounded-full bg-zinc-700"></span>
-                                                <span>Created {new Date(resume.createdAt).toLocaleDateString()}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center justify-end gap-3 w-full lg:w-auto relative z-10 border-t border-zinc-800/50 pt-4 lg:pt-0 lg:border-none">
-                                        {!resume.isActive && (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleSetActive(resume._id)}
-                                                className="border-[#27272a] hover:border-blue-500 hover:text-blue-400 text-zinc-300 font-medium rounded-lg transition-all active:scale-95 bg-transparent"
-                                            >
-                                                Set Active
-                                            </Button>
-                                        )}
-                                        <div className="flex items-center gap-1">
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                onClick={() => window.open(resume.url, "_blank")}
-                                                className="text-zinc-400 hover:text-white hover:bg-zinc-800/50 h-10 w-10"
-                                            >
-                                                {isLink ? <ExternalLink className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
-                                            </Button>
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                onClick={() => router.push(`/admin/resume/${resume._id}/edit`)}
-                                                className="text-zinc-400 hover:text-blue-400 hover:bg-zinc-800/50 h-10 w-10"
-                                            >
-                                                <Edit className="w-4 h-4" />
-                                            </Button>
-                                            <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        className="text-zinc-400 hover:text-red-400 hover:bg-red-500/10 h-10 w-10"
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </Button>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="min-w-80 bg-zinc-950 border border-zinc-800 shadow-2xl p-6" align="end">
-                                                    <div className="space-y-4">
-                                                        <div className="space-y-2">
-                                                            <h4 className="font-semibold text-red-500 text-lg">Delete Resume?</h4>
-                                                            <p className="text-sm text-zinc-400 leading-relaxed">
-                                                                Type <span className="font-mono bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded text-white text-xs">sudo delete {resume.name}</span> to confirm.
-                                                            </p>
-                                                        </div>
-                                                        <DeleteConfirmation
-                                                            name={resume.name}
-                                                            onDelete={(confirm) => handleDelete(resume._id, resume.name, confirm)}
-                                                        />
-                                                    </div>
-                                                </PopoverContent>
-                                            </Popover>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })
-                    )}
-                </section>
-            )}
-
-
-        </div>
-    );
-}
-
-function DeleteConfirmation({ name, onDelete }: { name: string; onDelete: (confirm: string) => void }) {
-    const [confirmText, setConfirmText] = useState("");
+    const q = search.trim().toLowerCase();
+    const shown = resumes
+        .filter((r) => (!q || r.name.toLowerCase().includes(q)) && (type === "all" || r.type === type))
+        .sort((a, b) =>
+            sort === "alphabetical"
+                ? a.name.localeCompare(b.name)
+                : (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()) * (sort === "newest" ? 1 : -1)
+        );
 
     return (
-        <div className="space-y-4">
-            <Input
-                placeholder={`sudo delete ${name}`}
-                value={confirmText}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmText(e.target.value)}
-                className="bg-[#131315] border border-[#27272a] text-white focus:border-red-500 text-sm h-10 w-full placeholder:text-zinc-700"
-            />
-            <Button
-                variant="destructive"
-                size="sm"
-                className="w-full bg-red-600 hover:bg-red-500 text-white font-medium h-10 rounded-lg active:scale-95 transition-all"
-                disabled={confirmText !== `sudo delete ${name}`}
-                onClick={() => onDelete(confirmText)}
+        <>
+            <PageHeader
+                eyebrow={loading ? "Résumé" : `${resumes.length} versions`}
+                title="Résumé"
+                description="The active one is what the résumé buttons on the site open."
             >
-                Confirm Delete
-            </Button>
-        </div>
+                <Link href="/admin/resume/add" className={buttonClass("primary")}>
+                    <Plus aria-hidden className="size-4" />
+                    New résumé
+                </Link>
+            </PageHeader>
+
+            <div className="mb-6 grid gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <div className="relative sm:w-72">
+                    <label htmlFor="resume-search" className="sr-only">
+                        Search by name
+                    </label>
+                    <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+                    <TextInput
+                        id="resume-search"
+                        type="search"
+                        placeholder="Search by name"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="min-h-11 rounded-full py-2 pl-11"
+                    />
+                </div>
+                <Segmented
+                    label="Type"
+                    value={type}
+                    onChange={setType}
+                    options={[
+                        { value: "all", label: "All" },
+                        { value: "file", label: "Files" },
+                        { value: "link", label: "Links" },
+                    ]}
+                />
+                <div className="sm:w-44">
+                    <label htmlFor="resume-sort" className="sr-only">
+                        Sort
+                    </label>
+                    <Select id="resume-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-11 rounded-full py-2 text-sm">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="alphabetical">A to Z</option>
+                    </Select>
+                </div>
+            </div>
+
+            {loading ? (
+                <ul className="space-y-3">
+                    {[0, 1].map((i) => (
+                        <li key={i} className="flex gap-4 rounded-2xl border border-line bg-surface p-4 md:p-5">
+                            <SkeletonBlock className="size-12 rounded-xl" />
+                            <div className="flex-1 space-y-2">
+                                <SkeletonBlock className="h-5 w-1/2" />
+                                <SkeletonBlock className="h-4 w-1/3" />
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            ) : resumes.length === 0 ? (
+                <EmptyState
+                    title="No résumé yet"
+                    body="Upload a PDF or add a link, then make it active so the site links to it."
+                    action={
+                        <Link href="/admin/resume/add" className={buttonClass("primary")}>
+                            <Plus aria-hidden className="size-4" />
+                            New résumé
+                        </Link>
+                    }
+                />
+            ) : shown.length === 0 ? (
+                <EmptyState title="Nothing matches" body="No résumé fits this search." />
+            ) : (
+                <ul className="space-y-3">
+                    {shown.map((r) => {
+                        const isLink = r.type === "link";
+                        const kind = isLink ? "Link" : r.url.toLowerCase().endsWith(".pdf") ? "PDF" : "Word document";
+                        return (
+                            <li
+                                key={r._id}
+                                className={`flex flex-col gap-3 rounded-2xl border bg-surface p-4 sm:flex-row sm:items-center md:p-5 ${
+                                    r.isActive ? "border-signal/40" : "border-line"
+                                }`}
+                            >
+                                <div className="flex min-w-0 flex-1 items-start gap-4">
+                                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-line bg-bg text-ink-muted">
+                                        {isLink ? <LinkIcon aria-hidden className="size-5" /> : <FileText aria-hidden className="size-5" />}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h2 className="truncate text-[17px] font-semibold text-ink">{r.name}</h2>
+                                            {r.isActive && <StatusPill live>Active</StatusPill>}
+                                        </div>
+                                        <p className="mt-1 text-sm text-ink-muted">
+                                            {kind} · Added {dateOf(r.createdAt)}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center justify-end gap-1 border-t border-line pt-3 sm:border-0 sm:pt-0">
+                                    {!r.isActive && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setActive(r._id)}
+                                            disabled={activating !== null}
+                                            className={buttonClass("secondary", "mr-auto min-h-11 text-sm sm:mr-2")}
+                                        >
+                                            {activating === r._id && <Spinner />}
+                                            Make active
+                                        </button>
+                                    )}
+                                    <a
+                                        href={r.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        aria-label={`Open ${r.name}`}
+                                        title="Open"
+                                        className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                                    >
+                                        <ExternalLink aria-hidden className="size-[18px]" />
+                                    </a>
+                                    <Link
+                                        href={`/admin/resume/${r._id}/edit`}
+                                        aria-label={`Edit ${r.name}`}
+                                        title="Edit"
+                                        className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                                    >
+                                        <Pencil aria-hidden className="size-[18px]" />
+                                    </Link>
+                                    <ConfirmDelete
+                                        title={`Delete “${r.name}”?`}
+                                        body={
+                                            r.isActive
+                                                ? "This is the active résumé, so the résumé buttons on the site will have nothing to open until you make another one active. This can't be undone."
+                                                : "This can't be undone."
+                                        }
+                                        confirmLabel="Delete résumé"
+                                        onConfirm={() => remove(r._id)}
+                                        trigger={
+                                            <IconButton label={`Delete ${r.name}`} tone="danger">
+                                                <Trash2 aria-hidden className="size-[18px]" />
+                                            </IconButton>
+                                        }
+                                    />
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </>
     );
 }

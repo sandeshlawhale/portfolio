@@ -1,34 +1,10 @@
-import { LayoutDashboard, Briefcase, FileText, FolderGit2, MessageSquare } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileText, FolderGit2, MessageSquareQuote } from "lucide-react";
 
+// One word each so they fit the phone tab bar
 export const adminNavItems = [
-    {
-        id: "dashboard",
-        title: "Overview",
-        icon: LayoutDashboard,
-        href: "/admin"
-    },
-    {
-        id: "work",
-        title: "Work Experience",
-        icon: Briefcase,
-        href: "/admin/work"
-    },
-    {
-        id: "projects",
-        title: "Projects",
-        icon: FolderGit2,
-        href: "/admin/projects"
-    },
-    {
-        id: "resume",
-        title: "Resume",
-        icon: FileText,
-        href: "/admin/resume"
-    },
-    {
-        id: "testimonials",
-        title: "Testimonials",
-        icon: MessageSquare,
-        href: "/admin/testimonials"
-    },
+    { id: "dashboard", title: "Overview", icon: LayoutDashboard, href: "/admin" },
+    { id: "projects", title: "Projects", icon: FolderGit2, href: "/admin/projects" },
+    { id: "work", title: "Work", icon: Briefcase, href: "/admin/work" },
+    { id: "resume", title: "Résumé", icon: FileText, href: "/admin/resume" },
+    { id: "testimonials", title: "Reviews", icon: MessageSquareQuote, href: "/admin/testimonials" },
 ];

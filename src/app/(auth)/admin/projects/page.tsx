@@ -1,228 +1,186 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import NextImage from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
+import { ArrowUpRight, ImageOff, Plus, Star } from "lucide-react";
 import { getAllProjects } from "@/utils/api/projects";
-import { Plus } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Project } from "@/types";
+import { EmptyState, FilterChip, PageHeader, Segmented, SkeletonBlock, StatusPill, buttonClass } from "@/components/admin/kit";
+
+type Filter = "all" | "live" | "draft";
 
 export default function AdminProjectsPage() {
     const [projects, setProjects] = useState<Project[]>([]);
     const [loading, setLoading] = useState(true);
-    const router = useRouter();
-
-    const [statusFilter, setStatusFilter] = useState<"All" | "Draft" | "Published">("All");
+    const [filter, setFilter] = useState<Filter>("all");
     const [featuredOnly, setFeaturedOnly] = useState(false);
 
-    const fetchProjects = async () => {
-        setLoading(true);
-        try {
-            const data = await getAllProjects({});
-            if (data.success) {
-                setProjects(data.result);
-            }
-        } catch (error) {
-            toast.error("Failed to fetch projects");
-            console.log("Failed to fetch projects: ", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
-        fetchProjects();
+        getAllProjects({})
+            .then((data) => data.success && setProjects(data.result))
+            .catch(() => toast.error("Couldn't load the projects. Refresh to try again."))
+            .finally(() => setLoading(false));
     }, []);
 
-    const filteredProjects = projects.filter((project) => {
-        if (statusFilter === "Draft" && !project.draft) return false;
-        if (statusFilter === "Published" && project.draft) return false;
-        if (featuredOnly && !project.featured) return false;
+    const drafts = projects.filter((p) => p.draft).length;
+    const shown = projects.filter((p) => {
+        if (filter === "draft" && !p.draft) return false;
+        if (filter === "live" && p.draft) return false;
+        if (featuredOnly && !p.featured) return false;
         return true;
     });
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto pt-2 md:pt-6 px-2 md:px-10 pb-12 text-[#e5e1e4] font-sans antialiased">
-            {/* Toolbar Section */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 md:mb-8">
-                <div>
-                    <h2 className="text-3xl md:text-[48px] font-semibold tracking-tight leading-none mb-2">Projects</h2>
-                    <p className="text-[#c2c6d6] text-sm md:text-[14px]">Manage and showcase your architectural code masterpieces.</p>
-                </div>
-                <div className="flex items-center gap-3 self-start md:self-end">
-                    <button 
-                        onClick={() => router.push("/admin/projects/add")} 
-                        className="flex items-center gap-2 px-4 py-2.5 bg-[#adc6ff] text-[#002e6a] rounded-lg text-[14px] font-medium hover:brightness-110 active:scale-95 transition-all shadow-lg shadow-[#adc6ff]/10 cursor-pointer"
-                    >
-                        <Plus className="w-[18px] h-[18px]" />
-                        Add Project
-                    </button>
-                </div>
-            </div>
+        <>
+            <PageHeader
+                eyebrow={loading ? "Projects" : `${projects.length} projects`}
+                title="Projects"
+                description="Everything on the Work page and each project's own case study."
+            >
+                <Link href="/admin/projects/add" className={buttonClass("primary")}>
+                    <Plus aria-hidden className="size-4" />
+                    New project
+                </Link>
+            </PageHeader>
 
-            {/* Filters Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6 p-3 md:p-4 bg-[#0e0e10] border border-[#424754] rounded-xl">
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center p-1 bg-[#131315] rounded-lg border border-[#424754]">
-                        {(["All", "Draft", "Published"] as const).map((status) => (
-                            <button
-                                key={status}
-                                type="button"
-                                onClick={() => setStatusFilter(status)}
-                                className={`px-4 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                                    statusFilter === status 
-                                        ? "bg-[#45464e] text-[#e5e1e4]" 
-                                        : "text-[#c2c6d6] hover:text-[#e5e1e4]"
-                                }`}
-                            >
-                                {status}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="h-6 w-px bg-[#424754] mx-1"></div>
-
-                    {/* Featured Switch */}
-                    <label className="flex items-center gap-2 cursor-pointer group">
-                        <span className="text-xs text-[#c2c6d6] group-hover:text-[#e5e1e4] transition-colors">Featured Only</span>
-                        <input
-                            type="checkbox"
-                            checked={featuredOnly}
-                            onChange={(e) => setFeaturedOnly(e.target.checked)}
-                            className="w-9 h-5 bg-[#201f22] rounded-full appearance-none relative checked:bg-[#adc6ff] transition-colors cursor-pointer before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-4"
-                        />
-                    </label>
-                </div>
-                <div className="text-xs text-[#c2c6d6]">
-                    Showing <span className="text-[#e5e1e4] font-semibold">{filteredProjects.length}</span> projects
-                </div>
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+                <Segmented
+                    label="Show"
+                    value={filter}
+                    onChange={setFilter}
+                    options={[
+                        { value: "all", label: "All", count: projects.length },
+                        { value: "live", label: "Published", count: projects.length - drafts },
+                        { value: "draft", label: "Drafts", count: drafts },
+                    ]}
+                />
+                <FilterChip on={featuredOnly} onChange={setFeaturedOnly}>
+                    <Star aria-hidden className="size-4" />
+                    Featured
+                </FilterChip>
             </div>
 
             {loading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className="border border-[#424754]/50 rounded-xl overflow-hidden bg-[#0e0e10]/60 flex flex-col h-[380px]">
-                            <Skeleton className="h-56 w-full bg-[#131315]" />
-                            <div className="p-4 md:p-6 flex-1 flex flex-col gap-3">
-                                <Skeleton className="h-4 bg-[#201f22] rounded w-1/4" />
-                                <Skeleton className="h-6 bg-[#201f22] rounded w-2/3" />
-                                <Skeleton className="h-4 bg-[#201f22] rounded w-full" />
-                                <Skeleton className="h-4 bg-[#201f22] rounded w-5/6" />
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+                    {[0, 1, 2].map((i) => (
+                        <li key={i} className="flex gap-4 rounded-2xl border border-line bg-surface p-3 sm:flex-col sm:p-0">
+                            <SkeletonBlock className="aspect-[4/3] w-24 shrink-0 sm:aspect-[2/1] sm:w-full sm:rounded-b-none" />
+                            <div className="flex-1 space-y-3 py-1 sm:p-5">
+                                <SkeletonBlock className="h-4 w-1/3" />
+                                <SkeletonBlock className="h-5 w-2/3" />
+                                <SkeletonBlock className="hidden h-4 w-full sm:block" />
                             </div>
-                        </div>
+                        </li>
                     ))}
-                </div>
+                </ul>
+            ) : projects.length === 0 ? (
+                <EmptyState
+                    title="No projects yet"
+                    body="Add the first one and it will show on the Work page."
+                    action={
+                        <Link href="/admin/projects/add" className={buttonClass("primary")}>
+                            <Plus aria-hidden className="size-4" />
+                            New project
+                        </Link>
+                    }
+                />
+            ) : shown.length === 0 ? (
+                <EmptyState title="Nothing matches" body="No project fits these filters." />
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-                    {filteredProjects.map((project: Project) => {
-                        const oldProj = project as unknown as { timeline?: string; role?: string; gitlink?: string; demoLink?: string; techstack?: string[] };
-                        const date = project.quickInfo?.date || oldProj.timeline || "";
-                        const type = project.category || "Project";
-                        const github = project.links?.github || oldProj.gitlink || "";
-                        const live = project.links?.live || oldProj.demoLink || "";
-                        const techStackList = project.techStack || oldProj.techstack || [];
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+                    {shown.map((project) => {
+                        // Older records used different field names
+                        const old = project as unknown as { timeline?: string; gitlink?: string; demoLink?: string; techstack?: string[] };
+                        const year = project.quickInfo?.date || old.timeline || "";
+                        const live = project.links?.live || old.demoLink || "";
+                        const github = project.links?.github || old.gitlink || "";
+                        const tech = project.techStack || old.techstack || [];
+                        const image = typeof project.image === "string" ? project.image : "";
+                        const summary =
+                            project.shortDescription ||
+                            (Array.isArray(project.description) ? project.description[0] || "" : project.description || "").replace(/<[^>]*>/g, "");
 
                         return (
-                            <div 
-                                key={project._id} 
-                                onClick={() => router.push(`/admin/projects/${project._id}/edit`)}
-                                className="group relative bg-[#0e0e10] border border-[#424754] rounded-xl overflow-hidden hover:border-[#3f3f46] hover:shadow-[0_0_40px_0_rgba(59,130,246,0.1)] transition-all duration-300 flex flex-col cursor-pointer"
+                            <li
+                                key={project._id}
+                                // Phones: a compact row with a thumbnail. Larger screens: a card with the cover on top.
+                                className="group relative flex gap-4 rounded-2xl border border-line bg-surface p-3 transition-colors hover:border-line-2 hover:bg-surface-2 sm:flex-col sm:gap-0 sm:overflow-hidden sm:p-0"
                             >
-                                <div className="relative h-56 overflow-hidden bg-[#131315]">
-                                    {project.image ? (
+                                <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl bg-surface-3 sm:aspect-[2/1] sm:w-full sm:rounded-none">
+                                    {image ? (
                                         <NextImage
-                                            src={typeof project.image === "string" ? project.image : ""}
-                                            alt={project.name}
+                                            src={image}
+                                            alt=""
                                             fill
-                                            className="object-cover group-hover:scale-105 transition-transform duration-500"
+                                            sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 96px"
+                                            className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
                                         />
                                     ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-[#8c909f]">No Image</div>
+                                        <div className="flex h-full items-center justify-center text-ink-faint">
+                                            <ImageOff aria-hidden className="size-5" />
+                                        </div>
                                     )}
-                                    <div className="absolute top-4 left-4">
-                                        <span className={`px-3 py-1 rounded-full text-[12px] font-medium backdrop-blur-md border ${
-                                            project.draft 
-                                                ? "bg-[#45464e]/80 text-[#c6c6cf] border-[#424754]" 
-                                                : "bg-[#adc6ff]/20 text-[#adc6ff] border-[#adc6ff]/30"
-                                        }`}>
-                                            {project.draft ? "Draft" : "Published"}
-                                        </span>
-                                    </div>
                                 </div>
-                                <div className="p-4 md:p-6 flex-1 flex flex-col bg-[#0e0e10]">
-                                    <div className="flex flex-col mb-3 md:mb-4">
-                                        <span className="text-[#c2c6d6] font-mono text-[13px] mb-1">{date}</span>
-                                        <h3 className="text-[20px] font-bold group-hover:text-[#adc6ff] transition-colors leading-tight">{project.name}</h3>
-                                    </div>
-                                    <p className="text-[#c2c6d6] text-[14px] line-clamp-2 mb-3 md:mb-4">
-                                        {project.shortDescription || (() => {
-                                            const desc = Array.isArray(project.description) ? (project.description[0] || "") : (project.description || "");
-                                            return desc.replace(/<[^>]*>/g, "");
-                                        })()}
-                                    </p>
-                                    
-                                    {/* Links embedded in description */}
-                                    <div className="flex flex-wrap gap-4 mb-3 md:mb-4 text-xs text-[#c2c6d6] font-medium" onClick={(e) => e.stopPropagation()}>
-                                        {live && (
-                                            <a 
-                                                href={live} 
-                                                target="_blank" 
-                                                rel="noreferrer" 
-                                                className="hover:text-[#adc6ff] hover:underline flex items-center gap-1 cursor-pointer"
-                                            >
-                                                Demo Link &rarr;
-                                            </a>
-                                        )}
-                                        {github && (
-                                            <a 
-                                                href={github} 
-                                                target="_blank" 
-                                                rel="noreferrer" 
-                                                className="hover:text-[#adc6ff] hover:underline flex items-center gap-1 cursor-pointer"
-                                            >
-                                                GitHub &rarr;
-                                            </a>
+
+                                <div className="flex min-w-0 flex-1 flex-col sm:p-5">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <StatusPill live={!project.draft}>{project.draft ? "Draft" : "Published"}</StatusPill>
+                                        {project.featured && (
+                                            <span className="inline-flex items-center gap-1 text-[13px] text-ink-muted">
+                                                <Star aria-hidden className="size-3.5 fill-current" />
+                                                Featured
+                                            </span>
                                         )}
                                     </div>
 
-                                    <div className="flex flex-wrap gap-2 mb-4 md:mb-6">
-                                        {techStackList.slice(0, 3).map((tech: string) => (
-                                            <span key={tech} className="px-2 py-0.5 bg-[#201f22] text-[#c2c6d6] rounded font-mono text-[11px] border border-[#424754]">
-                                                {tech}
-                                            </span>
-                                        ))}
-                                        {techStackList.length > 3 && (
-                                            <span className="px-2 py-0.5 bg-[#201f22] text-[#8c909f] rounded font-mono text-[11px] border border-[#424754]">
-                                                +{techStackList.length - 3} more
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="mt-auto pt-4 border-t border-[#424754] flex items-center justify-between text-[#c2c6d6]">
-                                        <span className="text-[12px] font-medium uppercase tracking-wider">{type}</span>
-                                        <span className="text-[12px] font-medium uppercase tracking-widest opacity-60">
-                                            {project.draft ? "WIP" : "Live"}
-                                        </span>
-                                    </div>
+                                    <h2 title={project.name} className="mt-2 text-[17px] font-semibold leading-snug text-ink sm:truncate sm:text-lg">
+                                        {/* The title link covers the whole card; the outside links sit above it */}
+                                        <Link
+                                            href={`/admin/projects/${project._id}/edit`}
+                                            className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-signal"
+                                        >
+                                            {project.name}
+                                        </Link>
+                                    </h2>
+                                    <p className="mt-0.5 text-sm text-ink-muted">
+                                        {[year, project.category].filter(Boolean).join(" · ")}
+                                    </p>
+
+                                    {summary && <p className="mt-3 hidden min-h-[3.25em] text-[15px] leading-relaxed text-ink-2 sm:line-clamp-2">{summary}</p>}
+
+                                    {tech.length > 0 && (
+                                        <ul className="mt-4 hidden gap-1.5 overflow-hidden sm:flex">
+                                            {tech.slice(0, 3).map((t) => (
+                                                <li key={t} className="shrink-0 whitespace-nowrap rounded-full border border-line-2 px-2.5 py-1 text-[13px] text-ink-muted">
+                                                    {t}
+                                                </li>
+                                            ))}
+                                            {tech.length > 3 && <li className="shrink-0 px-1 py-1 text-[13px] text-ink-muted">+{tech.length - 3}</li>}
+                                        </ul>
+                                    )}
+
+                                    {(live || github) && (
+                                        <div className="relative z-10 mt-auto hidden gap-1 pt-4 sm:flex">
+                                            {live && (
+                                                <a href={live} target="_blank" rel="noreferrer" className={buttonClass("ghost", "-ml-3 min-h-10 px-3 text-sm")}>
+                                                    Live site <ArrowUpRight aria-hidden className="size-3.5" />
+                                                </a>
+                                            )}
+                                            {github && (
+                                                <a href={github} target="_blank" rel="noreferrer" className={buttonClass("ghost", "min-h-10 px-3 text-sm")}>
+                                                    GitHub <ArrowUpRight aria-hidden className="size-3.5" />
+                                                </a>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
+                            </li>
                         );
                     })}
-
-                    {/* Empty State/Add Project Card */}
-                    <div 
-                        onClick={() => router.push("/admin/projects/add")} 
-                        className="group relative border-2 border-dashed border-[#424754] rounded-xl overflow-hidden hover:border-[#adc6ff]/50 transition-all duration-300 flex flex-col items-center justify-center min-h-[380px] cursor-pointer bg-[#0e0e10]/50 hover:bg-[#0e0e10]"
-                    >
-                        <div className="w-16 h-16 rounded-full bg-[#201f22] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                            <Plus className="w-8 h-8 text-[#c2c6d6] group-hover:text-[#adc6ff] transition-colors" />
-                        </div>
-                        <span className="text-[20px] font-bold text-[#e5e1e4]">New Project</span>
-                        <p className="text-[#c2c6d6] text-[14px] mt-2">Start your next big architectural design.</p>
-                    </div>
-                </div>
+                </ul>
             )}
-        </div>
+        </>
     );
 }

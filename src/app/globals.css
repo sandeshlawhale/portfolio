@@ -58,6 +58,15 @@
   --color-line: var(--line);
   --color-signal: var(--signal);
   --color-on-signal: var(--on-signal);
+  /* the rest of the scale, used by the admin */
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink-2: var(--ink-2);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-line-2: var(--line-2);
+  --color-danger: var(--danger);
+  --color-field-line: var(--field-line);
 
   /* existing names, now theme-aware so current components follow the theme */
   --color-primary: var(--surface);

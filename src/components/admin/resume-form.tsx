@@ -1,14 +1,11 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
-import { Loader2, Upload, X, Link as LinkIcon, FileText, Eye } from "lucide-react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ExternalLink, FileText, FileUp, X } from "lucide-react";
 import { createResume, updateResume } from "@/utils/api/resume";
+import { Field, FormBar, FormHeader, IconButton, Panel, Segmented, TextInput, Toggle, buttonClass } from "./kit";
 
 type Resume = {
     isActive: boolean;
@@ -16,7 +13,8 @@ type Resume = {
     type: "link" | "file";
     url: string;
     _id: string;
-}
+};
+
 interface ResumeFormProps {
     initialData?: Resume;
     isEdit?: boolean;
@@ -24,22 +22,14 @@ interface ResumeFormProps {
 
 export default function ResumeForm({ initialData, isEdit = false }: ResumeFormProps) {
     const router = useRouter();
-    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     const [name, setName] = useState(initialData?.name || "");
     const [type, setType] = useState<"file" | "link">(initialData?.type || "file");
     const [url, setUrl] = useState(initialData?.url || "");
     const [isActive, setIsActive] = useState(initialData?.isActive || false);
-
     const [file, setFile] = useState<File | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const selectedFile = e.target.files?.[0];
-        if (selectedFile) {
-            setFile(selectedFile);
-        }
-    };
 
     const removeFile = () => {
         setFile(null);
@@ -48,7 +38,7 @@ export default function ResumeForm({ initialData, isEdit = false }: ResumeFormPr
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setLoading(true);
+        setSaving(true);
 
         try {
             const formData = new FormData();
@@ -58,194 +48,149 @@ export default function ResumeForm({ initialData, isEdit = false }: ResumeFormPr
 
             if (type === "link") {
                 formData.append("url", url);
-            } else if (type === "file") {
-                if (file) {
-                    formData.append("resume", file);
-                } else if (!isEdit) {
-                    throw new Error("Please upload a resume file");
-                }
+            } else if (file) {
+                formData.append("resume", file);
+            } else if (!isEdit) {
+                throw new Error("Choose a file to upload first.");
             }
 
             if (isEdit && initialData?._id) {
                 await updateResume(initialData._id, formData);
-                toast.success("Resume updated successfully");
+                toast.success("Résumé saved");
             } else {
                 await createResume(formData);
-                toast.success("Resume added successfully");
+                toast.success("Résumé added");
             }
 
             router.push("/admin/resume");
             router.refresh();
-
         } catch (error: unknown) {
-            const errorMessage = error instanceof Error ? error.message : "Something went wrong";
             console.error("Something went wrong while adding/updating the resume: ", error);
-            toast.error(errorMessage);
+            toast.error(error instanceof Error && error.message ? error.message : "Couldn't save the résumé. Try again.");
         } finally {
-            setLoading(false);
+            setSaving(false);
         }
     };
 
+    const current = isEdit && initialData?.url && initialData.type === "file";
+
     return (
-        <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="bg-[#09090b] border border-[#27272a] rounded-xl p-8 shadow-2xl space-y-8 hover:shadow-[0_0_40px_rgba(59,130,246,0.05)] hover:border-[#3f3f46] transition-all duration-300">
-                {/* Resume Name */}
-                <div className="space-y-2">
-                    <Label htmlFor="resume_name" className="text-sm font-medium text-zinc-300">Resume Name</Label>
-                    <Input
-                        id="resume_name"
-                        required
-                        placeholder="e.g., Senior Fullstack Engineer - 2024"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="w-full bg-[#131315] border border-[#27272a] rounded-lg px-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 outline-none transition-all placeholder:text-zinc-600 h-auto"
-                    />
-                </div>
+        <form onSubmit={handleSubmit}>
+            <FormHeader
+                backHref="/admin/resume"
+                backLabel="Résumé"
+                title={isEdit ? "Edit résumé" : "New résumé"}
+                subtitle={isEdit ? initialData?.name : "Upload a file or point to one online."}
+            />
 
-                {/* Resume Type & Active Switch */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                        <Label htmlFor="resume_type" className="text-sm font-medium text-zinc-300">Resume Type</Label>
-                        <select
-                            id="resume_type"
-                            value={type}
-                            onChange={(e) => setType(e.target.value as "file" | "link")}
-                            className="w-full bg-[#131315] border border-[#27272a] rounded-lg px-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 outline-none transition-all cursor-pointer"
-                        >
-                            <option value="file">File Upload (PDF/DOCX)</option>
-                            <option value="link">External Link</option>
-                        </select>
-                    </div>
+            <div className="mx-auto max-w-2xl space-y-4 lg:mx-0 lg:space-y-6">
+                <Panel>
+                    <div className="space-y-6">
+                        <Field label="Name" htmlFor="r-name" hint="Only you see this. Something like “Full-stack, Dec 2026”.">
+                            <TextInput id="r-name" required value={name} onChange={(e) => setName(e.target.value)} />
+                        </Field>
 
-                    <div className="flex items-end pb-3">
-                        <div className="flex items-center gap-3">
-                            <Switch
-                                id="is_active"
-                                checked={isActive}
-                                onCheckedChange={setIsActive}
-                                className="data-[state=checked]:bg-blue-600"
+                        <div className="space-y-2">
+                            <p id="r-type" className="text-[15px] font-medium text-ink-2">
+                                Where it lives
+                            </p>
+                            <Segmented
+                                label="Where it lives"
+                                value={type}
+                                onChange={setType}
+                                options={[
+                                    { value: "file", label: "Upload a file" },
+                                    { value: "link", label: "Link to it" },
+                                ]}
                             />
-                            <Label htmlFor="is_active" className="text-sm font-medium text-zinc-300 cursor-pointer">
-                                Set as Active Resume
-                            </Label>
                         </div>
-                    </div>
-                </div>
 
-                {/* File Upload Area */}
-                {type === "file" && (
-                    <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                        <Label className="text-sm font-medium text-zinc-300">File Upload</Label>
-                        <div
-                            onClick={() => fileInputRef.current?.click()}
-                            className="border-2 border-dashed border-[#27272a] rounded-xl p-10 flex flex-col items-center justify-center bg-[#131315]/50 hover:bg-[#131315] hover:border-blue-500/50 transition-all cursor-pointer group relative"
-                        >
-                            {file ? (
-                                <div className="flex items-center gap-4 text-left w-full">
-                                    <div className="w-12 h-12 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
-                                        <FileText className="w-6 h-6" />
+                        {type === "file" ? (
+                            <div className="space-y-2">
+                                <input
+                                    ref={fileInputRef}
+                                    id="r-file"
+                                    type="file"
+                                    accept=".pdf,.doc,.docx"
+                                    className="hidden"
+                                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                                />
+                                {file ? (
+                                    <div className="flex items-center gap-3 rounded-xl border border-signal/40 bg-bg p-3">
+                                        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink-muted">
+                                            <FileText aria-hidden className="size-5" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[15px] font-medium text-ink">{file.name}</p>
+                                            <p className="text-[13px] text-ink-muted">
+                                                {(file.size / 1024 / 1024).toFixed(2)} MB · uploads when you save
+                                            </p>
+                                        </div>
+                                        <IconButton label="Remove this file" onClick={removeFile}>
+                                            <X aria-hidden className="size-4" />
+                                        </IconButton>
                                     </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-white truncate">{file.name}</p>
-                                        <p className="text-xs text-zinc-400">{(file.size / 1024 / 1024).toFixed(2)} MB • Ready to upload</p>
-                                    </div>
-                                    <Button
+                                ) : (
+                                    <button
                                         type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 rounded-full text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            removeFile();
-                                        }}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-2 px-4 py-10 text-center transition-colors hover:border-signal hover:bg-surface-2 cursor-pointer"
                                     >
-                                        <X className="w-4 h-4" />
-                                    </Button>
+                                        <FileUp aria-hidden className="size-6 text-ink-muted" />
+                                        <span className="text-[15px] font-medium text-ink">{current ? "Choose a replacement file" : "Choose a file"}</span>
+                                        <span className="text-[13px] text-ink-muted">PDF or Word, up to 10 MB</span>
+                                    </button>
+                                )}
+                                {current && !file && (
+                                    <p className="text-[13px] text-ink-muted">
+                                        The current file stays unless you choose a new one.{" "}
+                                        <a href={initialData.url} target="_blank" rel="noreferrer" className="text-ink underline underline-offset-4">
+                                            Open it
+                                        </a>
+                                    </p>
+                                )}
+                            </div>
+                        ) : (
+                            <Field label="Address" htmlFor="r-url" hint="A Google Drive, Dropbox or website link people can open.">
+                                <div className="flex gap-2">
+                                    <TextInput
+                                        id="r-url"
+                                        type="url"
+                                        inputMode="url"
+                                        required
+                                        placeholder="https://"
+                                        value={url}
+                                        onChange={(e) => setUrl(e.target.value)}
+                                    />
+                                    {url && (
+                                        <a
+                                            href={url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            aria-label="Open this link"
+                                            title="Open this link"
+                                            className={buttonClass("secondary", "min-h-12 px-4")}
+                                        >
+                                            <ExternalLink aria-hidden className="size-4" />
+                                        </a>
+                                    )}
                                 </div>
-                            ) : isEdit && initialData?.url ? (
-                                <div className="flex items-center gap-4 text-left w-full">
-                                    <div className="w-12 h-12 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
-                                        <FileText className="w-6 h-6" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-white truncate">Current File Exists</p>
-                                        <p className="text-xs text-zinc-400">Click or drag here to upload a replacement file</p>
-                                    </div>
-                                </div>
-                            ) : (
-                                <>
-                                    <div className="w-12 h-12 rounded-full bg-[#201f22] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-blue-400">
-                                        <Upload className="w-5 h-5" />
-                                    </div>
-                                    <p className="text-sm text-white font-medium">Click to upload or drag and drop</p>
-                                    <p className="text-xs text-zinc-400 mt-1">PDF or DOCX (Max. 10MB)</p>
-                                </>
-                            )}
-                            <input
-                                ref={fileInputRef}
-                                id="file_input"
-                                type="file"
-                                accept=".pdf,.doc,.docx"
-                                className="hidden"
-                                onChange={handleFileChange}
-                            />
-                        </div>
+                            </Field>
+                        )}
                     </div>
-                )}
+                </Panel>
 
-                {/* External URL */}
-                {type === "link" && (
-                    <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                        <Label htmlFor="resume_url" className="text-sm font-medium text-zinc-300">External URL</Label>
-                        <div className="relative">
-                            <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 w-4 h-4" />
-                            <Input
-                                id="resume_url"
-                                type="url"
-                                required
-                                placeholder="https://linkedin.com/in/profile/..."
-                                value={url}
-                                onChange={(e) => setUrl(e.target.value)}
-                                className="w-full bg-[#131315] border border-[#27272a] rounded-lg pl-10 pr-4 py-3 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 outline-none transition-all placeholder:text-zinc-600 h-auto"
-                            />
-                        </div>
-                        <p className="text-xs text-zinc-400">Links to Google Drive, Dropbox, or personal portfolio sites.</p>
-                    </div>
-                )}
+                <Panel>
+                    <Toggle
+                        label="Make this the active résumé"
+                        hint="The résumé buttons on the site open the active one. Turning this on replaces the current one."
+                        checked={isActive}
+                        onChange={setIsActive}
+                    />
+                </Panel>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-between">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    className="px-6 py-2.5 text-zinc-400 font-medium hover:text-white transition-colors"
-                    onClick={() => router.back()}
-                >
-                    Cancel
-                </Button>
-                <div className="flex items-center gap-4">
-                    {url || (isEdit && initialData?.url) ? (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => window.open(url || initialData?.url, "_blank")}
-                            className="flex items-center gap-2 px-6 py-2.5 bg-[#201f22] border border-[#27272a] text-white font-medium rounded-lg hover:bg-zinc-800 transition-all active:scale-95"
-                        >
-                            <Eye className="w-4 h-4" />
-                            <span>Preview</span>
-                        </Button>
-                    ) : null}
-                    <Button
-                        type="submit"
-                        disabled={loading}
-                        className="flex items-center gap-2 px-8 py-2.5 bg-[#3b82f6] hover:bg-blue-600 text-white font-semibold rounded-lg shadow-lg shadow-blue-500/10 transition-all active:scale-95 border-t border-white/10"
-                    >
-                        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                        <span>{isEdit ? "Update Resume" : "Save Resume"}</span>
-                    </Button>
-                </div>
-            </div>
+            <FormBar cancelHref="/admin/resume" saving={saving} saveLabel={isEdit ? "Save changes" : "Add résumé"} />
         </form>
     );
 }

@@ -1,15 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-    getAllTestimonialsAdmin,
-    updateTestimonialStatus,
-    deleteTestimonial,
-} from "@/utils/api/testimonials";
-import { Trash2, User } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Star, Trash2, User } from "lucide-react";
+import { deleteTestimonial, getAllTestimonialsAdmin, updateTestimonialStatus } from "@/utils/api/testimonials";
+import { ConfirmDelete, EmptyState, FilterChip, IconButton, PageHeader, Segmented, SkeletonBlock, SwitchControl } from "@/components/admin/kit";
+import { cn } from "@/lib/utils";
 
 type TestimonialItem = {
     _id: string;
@@ -25,289 +21,180 @@ type TestimonialItem = {
     createdAt: string;
 };
 
+type Filter = "all" | "waiting" | "approved";
+
+const dateOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 export default function AdminTestimonialsPage() {
-    const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
+    const [reviews, setReviews] = useState<TestimonialItem[]>([]);
     const [loading, setLoading] = useState(true);
-
-    const fetchTestimonials = async () => {
-        setLoading(true);
-        try {
-            const data = await getAllTestimonialsAdmin();
-            if (data.success) {
-                setTestimonials(data.result);
-            }
-        } catch (error) {
-            toast.error("Failed to fetch testimonials");
-            console.error("Failed to fetch testimonials: ", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchTestimonials();
-    }, []);
-
-    const handleToggleActive = async (id: string, currentVal: boolean) => {
-        try {
-            setTestimonials((prev) =>
-                prev.map((t) => (t._id === id ? { ...t, isActive: !currentVal } : t))
-            );
-
-            const res = await updateTestimonialStatus(id, { isActive: !currentVal });
-            if (res.success) {
-                toast.success(`Testimonial status updated successfully`);
-            }
-        } catch (error) {
-            setTestimonials((prev) =>
-                prev.map((t) => (t._id === id ? { ...t, isActive: currentVal } : t))
-            );
-            toast.error("Failed to update status");
-            console.error(error);
-        }
-    };
-
-    const handleToggleFeatured = async (id: string, currentVal: boolean) => {
-        try {
-            setTestimonials((prev) =>
-                prev.map((t) => (t._id === id ? { ...t, isFeatured: !currentVal } : t))
-            );
-
-            const res = await updateTestimonialStatus(id, { isFeatured: !currentVal });
-            if (res.success) {
-                toast.success(`Testimonial featured status updated successfully`);
-            }
-        } catch (error) {
-            setTestimonials((prev) =>
-                prev.map((t) => (t._id === id ? { ...t, isFeatured: currentVal } : t))
-            );
-            toast.error("Failed to update featured status");
-            console.error(error);
-        }
-    };
-
-    const handleDelete = async (id: string) => {
-        if (!confirm("Are you sure you want to delete this testimonial?")) {
-            return;
-        }
-
-        try {
-            await deleteTestimonial(id);
-            toast.success("Testimonial deleted successfully");
-            fetchTestimonials();
-        } catch (error) {
-            toast.error("Failed to delete testimonial");
-            console.error(error);
-        }
-    };
-
-    // Filter States
-    const [statusFilter, setStatusFilter] = useState<"All" | "Pending" | "Approved">("All");
+    const [filter, setFilter] = useState<Filter>("all");
     const [featuredOnly, setFeaturedOnly] = useState(false);
 
-    // Filter Logic
-    const filteredTestimonials = testimonials.filter((t) => {
-        // Status check
-        if (statusFilter === "Pending" && t.isActive) return false;
-        if (statusFilter === "Approved" && !t.isActive) return false;
-        
-        // Featured check
+    const load = () =>
+        getAllTestimonialsAdmin()
+            .then((data) => data.success && setReviews(data.result))
+            .catch(() => toast.error("Couldn't load the reviews. Refresh to try again."))
+            .finally(() => setLoading(false));
+
+    useEffect(() => {
+        load();
+    }, []);
+
+    // Flip at once, put it back if the server says no
+    const setFlag = async (id: string, key: "isActive" | "isFeatured", value: boolean) => {
+        setReviews((list) => list.map((t) => (t._id === id ? { ...t, [key]: value } : t)));
+        try {
+            await updateTestimonialStatus(id, { [key]: value });
+            toast.success(
+                key === "isActive"
+                    ? value
+                        ? "Approved. It's on the site now."
+                        : "Hidden from the site"
+                    : value
+                      ? "Featured"
+                      : "No longer featured"
+            );
+        } catch {
+            setReviews((list) => list.map((t) => (t._id === id ? { ...t, [key]: !value } : t)));
+            toast.error("Couldn't save that change. Try again.");
+        }
+    };
+
+    const remove = async (id: string) => {
+        try {
+            await deleteTestimonial(id);
+            toast.success("Review deleted");
+            await load();
+        } catch {
+            toast.error("Couldn't delete the review. Try again.");
+            throw new Error("delete failed");
+        }
+    };
+
+    const waiting = reviews.filter((t) => !t.isActive).length;
+    const shown = reviews.filter((t) => {
+        if (filter === "waiting" && t.isActive) return false;
+        if (filter === "approved" && !t.isActive) return false;
         if (featuredOnly && !t.isFeatured) return false;
-        
         return true;
     });
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto pt-2 md:pt-6 px-2 md:px-10 pb-10 md:pb-20 text-[#e5e1e4] font-sans antialiased">
-            {/* Page Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
-                <div>
-                    <h2 className="text-[48px] font-semibold tracking-tight leading-none mb-1">Testimonials</h2>
-                    <p className="text-[#c2c6d6] text-[16px]">Manage and curate social proof from clients and colleagues.</p>
-                </div>
-            </div>
+        <>
+            <PageHeader
+                eyebrow={loading ? "Reviews" : waiting ? `${waiting} waiting` : "All approved"}
+                title="Reviews"
+                description="Reviews people leave on the site. Only approved ones are shown; featured ones go first."
+            />
 
-            {/* Toolbar & Filters (Stitch Style) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 md:mb-8 p-3 md:p-4 bg-[#0e0e10] border border-[#424754] rounded-xl">
-                <div className="flex flex-wrap items-center gap-3">
-
-                    {/* Approval Status Tab Group */}
-                    <div className="flex items-center p-1 bg-[#131315] rounded-lg border border-[#424754]">
-                        {(["All", "Pending", "Approved"] as const).map((status) => (
-                            <button
-                                key={status}
-                                type="button"
-                                onClick={() => setStatusFilter(status)}
-                                className={`px-4 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                                    statusFilter === status 
-                                        ? "bg-[#45464e] text-[#e5e1e4]" 
-                                        : "text-[#c2c6d6] hover:text-[#e5e1e4]"
-                                }`}
-                            >
-                                {status}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="h-6 w-px bg-[#424754] mx-1"></div>
-
-                    {/* Featured Switch */}
-                    <label className="flex items-center gap-2 cursor-pointer group">
-                        <span className="text-xs text-[#c2c6d6] group-hover:text-[#e5e1e4] transition-colors">Featured Only</span>
-                        <input
-                            type="checkbox"
-                            checked={featuredOnly}
-                            onChange={(e) => setFeaturedOnly(e.target.checked)}
-                            className="w-9 h-5 bg-[#201f22] rounded-full appearance-none relative checked:bg-[#adc6ff] transition-colors cursor-pointer before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-4"
-                        />
-                    </label>
-                </div>
-                <div className="text-xs text-[#c2c6d6]">
-                    Showing <span className="text-[#e5e1e4] font-semibold">{filteredTestimonials.length}</span> testimonials
-                </div>
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+                <Segmented
+                    label="Show"
+                    value={filter}
+                    onChange={setFilter}
+                    options={[
+                        { value: "all", label: "All", count: reviews.length },
+                        { value: "waiting", label: "Waiting", count: waiting },
+                        { value: "approved", label: "Approved", count: reviews.length - waiting },
+                    ]}
+                />
+                <FilterChip on={featuredOnly} onChange={setFeaturedOnly}>
+                    <Star aria-hidden className="size-4" />
+                    Featured
+                </FilterChip>
             </div>
 
             {loading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className="border border-[#424754]/50 rounded-xl p-4 md:p-6 bg-[#0e0e10]/60 flex flex-col gap-4">
-                            <div className="flex gap-4">
-                                <Skeleton className="w-12 h-12 rounded-full bg-[#201f22]" />
+                <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+                    {[0, 1, 2].map((i) => (
+                        <li key={i} className="space-y-4 rounded-2xl border border-line bg-surface p-5">
+                            <div className="flex gap-3">
+                                <SkeletonBlock className="size-11 rounded-full" />
                                 <div className="flex-1 space-y-2">
-                                    <Skeleton className="h-4 bg-[#201f22] rounded w-1/2" />
-                                    <Skeleton className="h-3 bg-[#201f22] rounded w-2/3" />
+                                    <SkeletonBlock className="h-4 w-1/2" />
+                                    <SkeletonBlock className="h-3 w-2/3" />
                                 </div>
                             </div>
-                            <div className="space-y-2 mt-2">
-                                <Skeleton className="h-3 bg-[#201f22] rounded w-full" />
-                                <Skeleton className="h-3 bg-[#201f22] rounded w-5/6" />
-                            </div>
-                        </div>
+                            <SkeletonBlock className="h-16 w-full" />
+                        </li>
                     ))}
-                </div>
+                </ul>
+            ) : reviews.length === 0 ? (
+                <EmptyState title="No reviews yet" body="When someone leaves a review on the site, it lands here for you to approve." />
+            ) : shown.length === 0 ? (
+                <EmptyState
+                    title={filter === "waiting" ? "Nothing waiting" : "Nothing matches"}
+                    body={filter === "waiting" ? "Every review has been looked at." : "No review fits these filters."}
+                />
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-                    {filteredTestimonials.map((test) => (
-                        <div key={test._id} className="relative bg-[#0e0e10] border border-[#424754] rounded-xl p-4 md:p-6 flex flex-col hover:border-[#3f3f46] hover:shadow-[0_0_40px_rgba(59,130,246,0.05)] transition-all duration-300">
-                            {/* Top Row: Avatar & Metadata */}
-                            <div className="flex justify-between items-start mb-4">
-                                <div className="flex gap-4">
-                                    <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-[#424754]">
-                                        {test.image ? (
-                                            <img 
-                                                src={test.image} 
-                                                alt={test.name} 
-                                                className="w-full h-full object-cover"
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full bg-[#201f22] flex items-center justify-center text-[#8c909f]">
-                                                <User className="w-6 h-6" />
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <h4 className="text-[16px] font-bold text-[#e5e1e4]">{test.name}</h4>
-                                        <p className="text-[12px] text-[#c2c6d6] opacity-75">{test.role ? `${test.role} at ${test.company}` : test.email}</p>
-                                    </div>
-                                </div>
-                                <div className="text-[11px] text-[#8c909f] pt-1">
-                                    {new Date(test.createdAt).toLocaleDateString()}
-                                </div>
-                            </div>
-
-                            {/* message */}
-                            <blockquote className="text-[#c2c6d6] text-[14px] leading-relaxed italic mb-6">
-                                &ldquo;{test.message}&rdquo;
-                            </blockquote>
-
-                            {/* Bottom Controls Area (Approval, Feature, Deletion Popover) */}
-                            <div className="mt-auto pt-4 border-t border-[#424754]/30 flex flex-col gap-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        {/* Status Toggle Switch */}
-                                        <label className="flex items-center gap-2 cursor-pointer">
-                                            <input 
-                                                type="checkbox"
-                                                checked={test.isActive}
-                                                onChange={() => handleToggleActive(test._id, test.isActive)}
-                                                className="w-9 h-5 bg-[#201f22] rounded-full appearance-none relative checked:bg-[#adc6ff] transition-colors cursor-pointer before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-4"
-                                            />
-                                            <span className="text-xs text-[#c2c6d6]">{test.isActive ? "Approved" : "Pending"}</span>
-                                        </label>
-
-                                        {/* Feature Toggle Switch */}
-                                        <label className="flex items-center gap-2 cursor-pointer ml-3">
-                                            <input 
-                                                type="checkbox"
-                                                checked={test.isFeatured}
-                                                onChange={() => handleToggleFeatured(test._id, test.isFeatured)}
-                                                className="w-9 h-5 bg-[#201f22] rounded-full appearance-none relative checked:bg-amber-500 transition-colors cursor-pointer before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-transform checked:before:translate-x-4"
-                                            />
-                                            <span className="text-xs text-amber-500">Featured</span>
-                                        </label>
-                                    </div>
-                                    
-                                    <DeleteConfirmationPopover 
-                                        name={test.name} 
-                                        onDelete={() => handleDelete(test._id)} 
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-}
-
-function DeleteConfirmationPopover({ name, onDelete }: { name: string; onDelete: () => void }) {
-    const [confirmText, setConfirmText] = useState("");
-    const [isOpen, setIsOpen] = useState(false);
-    const shortName = name.split(" ")[0] || name;
-    const targetString = `sudo delete ${shortName}`;
-
-    return (
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger asChild>
-                <button 
-                    type="button"
-                    className="p-2 text-[#ffb4ab] hover:bg-[#93000a]/20 hover:text-white rounded-lg transition-all cursor-pointer"
-                    title="Delete"
-                >
-                    <Trash2 className="w-4 h-4" />
-                </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 bg-[#131315] border border-[#424754] text-[#e5e1e4] p-4 shadow-xl rounded-xl z-[9999]" align="end" side="top">
-                <div className="space-y-4">
-                    <div className="space-y-1 text-left">
-                        <h4 className="text-sm font-semibold text-[#ffb4ab]">Are you absolutely sure?</h4>
-                        <p className="text-xs text-[#c2c6d6] leading-relaxed">
-                            Type <span className="font-mono bg-[#201f22] px-1 py-0.5 rounded border border-[#424754] text-[#adc6ff] select-all cursor-pointer" onClick={() => navigator.clipboard.writeText(targetString).then(() => toast.success("Copied confirmation message"))}>{targetString}</span> to confirm deletion.
-                        </p>
-                    </div>
-                    <div className="space-y-2">
-                        <input
-                            type="text"
-                            placeholder={targetString}
-                            value={confirmText}
-                            onChange={(e) => setConfirmText(e.target.value)}
-                            className="bg-[#030303] border border-[#27272a] rounded-lg px-3 py-1.5 w-full text-xs text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff]"
-                        />
-                        <button
-                            type="button"
-                            disabled={confirmText !== targetString}
-                            onClick={() => {
-                                onDelete();
-                                setIsOpen(false);
-                            }}
-                            className="w-full py-2 bg-[#93000a] text-[#ffdad6] rounded-lg font-bold text-xs hover:brightness-110 disabled:opacity-40 transition-all cursor-pointer"
+                <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+                    {shown.map((t) => (
+                        <li
+                            key={t._id}
+                            className={cn(
+                                "flex flex-col rounded-2xl border bg-surface p-5",
+                                t.isActive ? "border-line" : "border-signal/40"
+                            )}
                         >
-                            Confirm Secure Delete
-                        </button>
-                    </div>
-                </div>
-            </PopoverContent>
-        </Popover>
+                            <div className="flex items-start gap-3">
+                                <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-bg">
+                                    {t.image ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={t.image} alt="" className="size-full object-cover" />
+                                    ) : (
+                                        <User aria-hidden className="size-5 text-ink-faint" />
+                                    )}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <h2 className="truncate text-[16px] font-semibold text-ink">{t.name}</h2>
+                                    <p className="truncate text-sm text-ink-muted">
+                                        {t.role ? `${t.role}${t.company ? ` at ${t.company}` : ""}` : t.company || t.email}
+                                    </p>
+                                </div>
+                                {!t.isActive && (
+                                    <span className="shrink-0 rounded-full bg-signal px-2.5 py-1 text-[12px] font-medium leading-none text-on-signal">
+                                        New
+                                    </span>
+                                )}
+                            </div>
+
+                            <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{t.message}</p>
+                            <p className="mt-3 font-mono text-[12px] text-ink-muted">{dateOf(t.createdAt)}</p>
+
+                            <div className="mt-auto" />
+                            <div className="mt-5 flex items-center gap-2 border-t border-line pt-3">
+                                <label className="flex items-center gap-1 text-sm text-ink-2">
+                                    <SwitchControl
+                                        checked={t.isActive}
+                                        onChange={(v) => setFlag(t._id, "isActive", v)}
+                                        label={`Approve the review from ${t.name}`}
+                                    />
+                                    <span aria-hidden>Approved</span>
+                                </label>
+                                <label className="ml-3 flex items-center gap-1 text-sm text-ink-2">
+                                    <SwitchControl
+                                        checked={t.isFeatured}
+                                        onChange={(v) => setFlag(t._id, "isFeatured", v)}
+                                        label={`Feature the review from ${t.name}`}
+                                    />
+                                    <span aria-hidden>Featured</span>
+                                </label>
+                                <ConfirmDelete
+                                    title={`Delete ${t.name}'s review?`}
+                                    confirmLabel="Delete review"
+                                    onConfirm={() => remove(t._id)}
+                                    trigger={
+                                        <IconButton label={`Delete the review from ${t.name}`} tone="danger" className="ml-auto">
+                                            <Trash2 aria-hidden className="size-[18px]" />
+                                        </IconButton>
+                                    }
+                                />
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </>
     );
 }

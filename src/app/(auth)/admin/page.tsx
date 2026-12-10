@@ -1,470 +1,416 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ArrowRight, ChevronRight, Plus } from "lucide-react";
 import { getAnalyticsStats } from "@/utils/api/analytics";
 import { getAllProjects } from "@/utils/api/projects";
 import { getAllWorks } from "@/utils/api/work";
 import { getAllTestimonialsAdmin } from "@/utils/api/testimonials";
-import {
-    XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    AreaChart, Area
-} from "recharts";
-import {
-    Folder, Briefcase, MessageSquare, Eye, TrendingUp, TrendingDown,
-    Sparkles, Zap, PlusCircle, Download, ChevronRight, Info,
-    Lightbulb, Loader2
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useAppContext } from "@/context/AppContext";
 import { Project } from "@/types";
+import { PageHeader, Panel, Segmented, SkeletonBlock, formatDay } from "@/components/admin/kit";
+import { cn } from "@/lib/utils";
 
-type AvgTimeItem = {
-    _id: string;
-    avgDuration: number;
-};
-
-type CountById = {
-    _id: string;
-    count: number;
-};
-
-type TimeSeriesItem = {
-    _id: {
-        date: string;
-        category: string;
-    };
-    count: number;
-};
-
+type CountById = { _id: string; count: number };
+type TimeSeriesItem = { _id: { date: string; category: string }; count: number };
 type AnalyticsResponse = {
     categoryViews: CountById[];
     interactions: CountById[];
     devices: CountById[];
     timeSeries: TimeSeriesItem[];
-    avgTime: AvgTimeItem[];
 };
 
-type TrendRow = {
-    date: string;
-    total: number;
-    [category: string]: string | number;
+type WorkItem = { _id: string; role: string; status: string; company: { name: string }; updatedAt?: string; createdAt?: string };
+type ReviewItem = { _id: string; name: string; isActive: boolean; createdAt: string };
+
+type Range = "7" | "30" | "90";
+
+// Stable empty lists while content loads, so the memos below don't rerun every render
+const NO_PROJECTS: Project[] = [];
+const NO_WORKS: WorkItem[] = [];
+const NO_REVIEWS: ReviewItem[] = [];
+
+// Analytics stores a category per page; these are the names people know them by
+const PAGE_NAMES: Record<string, string> = {
+    home: "Home",
+    projects: "Projects list",
+    individual_project: "Project pages",
+    resume: "Résumé",
+    contact: "Contact",
+    other: "Other pages",
 };
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function timeAgo(iso: string) {
+    const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+    const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+    const steps: [number, Intl.RelativeTimeFormatUnit][] = [
+        [60, "second"],
+        [60, "minute"],
+        [24, "hour"],
+        [7, "day"],
+        [4.35, "week"],
+        [12, "month"],
+        [Infinity, "year"],
+    ];
+    let value = diff;
+    for (const [size, unit] of steps) {
+        if (Math.abs(value) < size) return rtf.format(Math.round(value), unit);
+        value /= size;
+    }
+    return "";
+}
+
+// Every day in the range, oldest first, as UTC dates to match the database's grouping
+function lastDays(days: number) {
+    const out: string[] = [];
+    const now = new Date();
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+        out.push(d.toISOString().slice(0, 10));
+    }
+    return out;
+}
 
 export default function AdminPage() {
-    const router = useRouter();
     const { setDataLoaded } = useAppContext();
-    const [loading, setLoading] = useState(true);
-    const [days, setDays] = useState(7);
+    const [range, setRange] = useState<Range>("7");
     const [stats, setStats] = useState<AnalyticsResponse | null>(null);
+    const [statsLoading, setStatsLoading] = useState(true);
+    const [content, setContent] = useState<{ projects: Project[]; works: WorkItem[]; reviews: ReviewItem[] } | null>(null);
+    const [greeting, setGreeting] = useState("Welcome back");
 
-    // Entity Counts from APIs
-    const [projectCount, setProjectCount] = useState(0);
-    const [workCount, setWorkCount] = useState(0);
-    const [testimonialCount, setTestimonialCount] = useState(0);
-    const [techBreadth, setTechBreadth] = useState<{ name: string; percentage: number }[]>([]);
-
-    const fetchDashboardData = useCallback(async () => {
-        setLoading(true);
-        try {
-            // Fetch analytics stats
-            const statsData = await getAnalyticsStats(days);
-            if (statsData.success) {
-                setStats(statsData.result);
-            }
-
-            // Fetch live counts
-            const [projectsData, worksData, testimonialsData] = await Promise.all([
-                getAllProjects().catch(() => ({ result: [] })),
-                getAllWorks().catch(() => ({ result: [] })),
-                getAllTestimonialsAdmin().catch(() => ({ result: [] }))
-            ]);
-
-            const projects = projectsData.result || [];
-            setProjectCount(projects.length);
-            setWorkCount(worksData.result?.length || 0);
-            setTestimonialCount(testimonialsData.result?.length || 0);
-
-            // Compute technology breadth from project tags
-            const techCount: Record<string, number> = {};
-            projects.forEach((proj: Project) => {
-                const list = proj.techStack || (proj as unknown as { techstack?: string[] }).techstack;
-                if (Array.isArray(list)) {
-                    list.forEach((tech: string) => {
-                        const t = tech.trim();
-                        if (t) {
-                            techCount[t] = (techCount[t] || 0) + 1;
-                        }
-                    });
-                }
-            });
-
-            const sortedTech = Object.entries(techCount)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 4);
-
-            const maxCount = Math.max(...Object.values(techCount), 1);
-            const breadth = sortedTech.map(([name, count]) => ({
-                name,
-                percentage: Math.round((count / maxCount) * 100)
-            }));
-            setTechBreadth(breadth);
-
-        } catch (error) {
-            console.error("Error loading dashboard stats:", error);
-        } finally {
-            setLoading(false);
-            setDataLoaded(true);
-        }
-    }, [days, setDataLoaded]);
-
-    // The middleware only lets the admin reach this page, so load straight away
     useEffect(() => {
-        fetchDashboardData();
-    }, [fetchDashboardData]);
+        const h = new Date().getHours();
+        setGreeting(h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
+    }, []);
 
-    const totalViews = stats?.categoryViews?.reduce((acc, curr) => acc + curr.count, 0) || 0;
+    // Content counts load once; the range only changes the analytics
+    useEffect(() => {
+        Promise.all([
+            getAllProjects().catch(() => ({ result: [] })),
+            getAllWorks().catch(() => ({ result: [] })),
+            getAllTestimonialsAdmin().catch(() => ({ result: [] })),
+        ]).then(([p, w, t]) => {
+            setContent({ projects: p.result || [], works: w.result || [], reviews: t.result || [] });
+            setDataLoaded(true);
+        });
+    }, [setDataLoaded]);
 
-    // Format time series for trend
-    const trendData = stats?.timeSeries?.reduce<TrendRow[]>((acc, curr) => {
-        const existing = acc.find(a => a.date === curr._id.date);
-        if (existing) {
-            existing[curr._id.category] = curr.count;
-            existing.total = (existing.total || 0) + curr.count;
-        } else {
-            acc.push({
-                date: curr._id.date,
-                [curr._id.category]: curr.count,
-                total: curr.count
-            });
-        }
-        return acc;
-    }, []) || [];
+    useEffect(() => {
+        let live = true;
+        setStatsLoading(true);
+        getAnalyticsStats(Number(range))
+            .then((res) => live && res.success && setStats(res.result))
+            .catch(() => live && setStats(null))
+            .finally(() => live && setStatsLoading(false));
+        return () => {
+            live = false;
+        };
+    }, [range]);
+
+    const days = Number(range);
+    const totalViews = stats?.categoryViews?.reduce((sum, c) => sum + c.count, 0) ?? 0;
+
+    const chart = useMemo(() => {
+        const totals = new Map<string, number>();
+        stats?.timeSeries?.forEach((t) => totals.set(t._id.date, (totals.get(t._id.date) ?? 0) + t.count));
+        return lastDays(days).map((date) => ({ date, total: totals.get(date) ?? 0 }));
+    }, [stats, days]);
+    const chartTotal = chart.reduce((s, d) => s + d.total, 0);
+
+    const pages = [...(stats?.categoryViews ?? [])].sort((a, b) => b.count - a.count);
+    const deviceTotal = stats?.devices?.reduce((s, d) => s + d.count, 0) ?? 0;
+    const devices = [...(stats?.devices ?? [])]
+        .sort((a, b) => b.count - a.count)
+        .map((d) => `${d._id ? d._id[0].toUpperCase() + d._id.slice(1) : "Unknown"} ${Math.round((d.count / deviceTotal) * 100)}%`);
+
+    const projects = content?.projects ?? NO_PROJECTS;
+    const works = content?.works ?? NO_WORKS;
+    const reviews = content?.reviews ?? NO_REVIEWS;
+    const drafts = projects.filter((p) => p.draft).length;
+    const pending = reviews.filter((r) => !r.isActive).length;
+    const current = works.filter((w) => w.status === "Ongoing" || w.status === "Working").length;
+
+    const recent = useMemo(() => {
+        const items = [
+            ...projects.map((p) => ({
+                when: p.updatedAt || p.createdAt || "",
+                kind: "Project",
+                text: p.name,
+                href: `/admin/projects/${p._id}/edit`,
+            })),
+            ...works.map((w) => ({
+                when: w.updatedAt || w.createdAt || "",
+                kind: "Work",
+                text: `${w.role} · ${w.company?.name ?? ""}`,
+                href: `/admin/work/${w._id}/edit`,
+            })),
+            ...reviews.map((r) => ({
+                when: r.createdAt,
+                kind: "Review",
+                text: `New review from ${r.name}`,
+                href: "/admin/testimonials",
+            })),
+        ];
+        return items.filter((i) => i.when).sort((a, b) => b.when.localeCompare(a.when)).slice(0, 5);
+    }, [projects, works, reviews]);
+
+    const tech = useMemo(() => {
+        const count: Record<string, number> = {};
+        projects.forEach((p) =>
+            (p.techStack ?? []).forEach((t) => {
+                const name = t.trim();
+                if (name) count[name] = (count[name] ?? 0) + 1;
+            })
+        );
+        return Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    }, [projects]);
+
+    const tiles = [
+        { label: "Views", value: totalViews, note: `Last ${days} days`, href: undefined, loading: statsLoading },
+        { label: "Projects", value: projects.length, note: drafts ? `${plural(drafts, "draft")} hidden` : "All published", href: "/admin/projects", loading: !content },
+        { label: "Work", value: works.length, note: current ? `${current} current` : "None current", href: "/admin/work", loading: !content },
+        { label: "Reviews", value: reviews.length, note: pending ? `${pending} waiting` : "All approved", href: "/admin/testimonials", loading: !content },
+    ];
 
     return (
-        <div className="flex flex-col gap-8 pb-10">
-            {/* Top Bar / Page Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-[#e5e1e4] font-sans">Analytics Overview</h1>
-                    <p className="text-muted-foreground mt-1">
-                        Real-time performance metrics for your architectural ecosystem.
-                    </p>
-                </div>
+        <>
+            <PageHeader eyebrow={greeting} title="Overview">
+                <Segmented
+                    label="Analytics period"
+                    value={range}
+                    onChange={setRange}
+                    options={[
+                        { value: "7", label: "7 days" },
+                        { value: "30", label: "30 days" },
+                        { value: "90", label: "90 days" },
+                    ]}
+                />
+            </PageHeader>
 
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1 bg-[#09090b] border border-[#27272a] p-1 rounded-xl shadow-sm">
-                        {[7, 30, 90].map((d) => (
-                            <Button
-                                key={d}
-                                variant={days === d ? "default" : "ghost"}
-                                size="sm"
-                                className="h-8 rounded-lg text-xs"
-                                onClick={() => setDays(d)}
-                            >
-                                Last {d} Days
-                            </Button>
-                        ))}
-                    </div>
-                    <Button variant="outline" className="border-[#27272a] bg-[#09090b] hover:bg-[#18181b] flex items-center gap-2 h-10 text-[#e5e1e4]">
-                        <Download className="w-4 h-4" />
-                        Export Report
-                    </Button>
-                </div>
+            {/* Things waiting on the owner: the one place the orange is spent */}
+            {content && (pending > 0 || drafts > 0) && (
+                <section aria-label="Needs you" className="mb-6 overflow-hidden rounded-2xl border border-signal/40 md:mb-8">
+                    {pending > 0 && (
+                        <Link
+                            href="/admin/testimonials"
+                            className="group flex min-h-14 items-center gap-3 px-5 py-3 transition-colors hover:bg-surface"
+                        >
+                            <span aria-hidden className="live-dot shrink-0" />
+                            <span className="flex-1 text-[15px] text-ink">
+                                {plural(pending, "review")} {pending === 1 ? "is" : "are"} waiting for your approval
+                            </span>
+                            <span className="hidden text-sm font-medium text-signal sm:inline">Review</span>
+                            <ArrowRight aria-hidden className="size-4 text-signal transition-transform group-hover:translate-x-0.5" />
+                        </Link>
+                    )}
+                    {drafts > 0 && (
+                        <Link
+                            href="/admin/projects"
+                            className={cn(
+                                "group flex min-h-14 items-center gap-3 px-5 py-3 transition-colors hover:bg-surface",
+                                pending > 0 && "border-t border-line"
+                            )}
+                        >
+                            <span aria-hidden className="size-2 shrink-0 rounded-full border border-ink-muted" />
+                            <span className="flex-1 text-[15px] text-ink">
+                                {plural(drafts, "project")} {drafts === 1 ? "is" : "are"} still a draft and hidden from the site
+                            </span>
+                            <ArrowRight aria-hidden className="size-4 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+                        </Link>
+                    )}
+                </section>
+            )}
+
+            {/* Counts */}
+            <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+                {tiles.map((t) => {
+                    const body = (
+                        <>
+                            <span className="label-mono text-ink-muted">{t.label}</span>
+                            {t.loading ? (
+                                <SkeletonBlock className="mt-3 h-10 w-16" />
+                            ) : (
+                                <span className="font-display-condensed mt-2 block text-[44px] font-bold leading-none text-ink md:text-[52px]">
+                                    {t.value >= 10000 ? `${(t.value / 1000).toFixed(1)}k` : t.value}
+                                </span>
+                            )}
+                            <span className="mt-2 block text-sm text-ink-muted">{t.loading ? " " : t.note}</span>
+                        </>
+                    );
+                    const box = "block rounded-2xl border border-line bg-surface p-4 md:p-5";
+                    return t.href ? (
+                        <Link key={t.label} href={t.href} className={cn(box, "transition-colors hover:border-line-2 hover:bg-surface-2")}>
+                            {body}
+                        </Link>
+                    ) : (
+                        <div key={t.label} className={box}>
+                            {body}
+                        </div>
+                    );
+                })}
             </div>
 
-            {loading ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-4">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                    <p className="text-sm text-muted-foreground">Gathering your data...</p>
+            {/* Traffic */}
+            <div className="mt-4 grid grid-cols-1 gap-4 md:mt-6 lg:grid-cols-3">
+                <Panel title="Views and clicks" description={`Every tracked visit and click, per day, over the last ${days} days.`} className="lg:col-span-2">
+                    {statsLoading ? (
+                        <SkeletonBlock className="h-[220px] w-full" />
+                    ) : chartTotal === 0 ? (
+                        <p className="flex h-[220px] items-center justify-center rounded-xl border border-dashed border-line-2 text-[15px] text-ink-muted">
+                            Nothing recorded in this period yet.
+                        </p>
+                    ) : (
+                        <div role="img" aria-label={`${chartTotal} views and clicks over the last ${days} days`} className="h-[220px] md:h-[260px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={chart} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
+                                    <defs>
+                                        <linearGradient id="views-fill" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="var(--signal)" stopOpacity={0.28} />
+                                            <stop offset="100%" stopColor="var(--signal)" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid vertical={false} stroke="var(--line)" />
+                                    <XAxis
+                                        dataKey="date"
+                                        tickFormatter={formatDay}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        minTickGap={28}
+                                        tick={{ fontSize: 12, fill: "var(--ink-muted)", fontFamily: "var(--font-geist-mono)" }}
+                                        dy={8}
+                                    />
+                                    <YAxis
+                                        allowDecimals={false}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        width={44}
+                                        tick={{ fontSize: 12, fill: "var(--ink-muted)", fontFamily: "var(--font-geist-mono)" }}
+                                    />
+                                    <Tooltip
+                                        cursor={{ stroke: "var(--line-2)" }}
+                                        labelFormatter={(d) => formatDay(String(d))}
+                                        formatter={(v) => [v, "Views and clicks"]}
+                                        contentStyle={{
+                                            background: "var(--surface-2)",
+                                            border: "1px solid var(--line-2)",
+                                            borderRadius: 12,
+                                            color: "var(--ink)",
+                                            fontSize: 14,
+                                        }}
+                                        labelStyle={{ color: "var(--ink-muted)", marginBottom: 4 }}
+                                        itemStyle={{ color: "var(--ink)" }}
+                                    />
+                                    <Area type="monotone" dataKey="total" stroke="var(--signal)" strokeWidth={2} fill="url(#views-fill)" />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
+                    )}
+                </Panel>
+
+                <Panel title="Most viewed" description={devices.length ? devices.join(" · ") : undefined}>
+                    {statsLoading ? (
+                        <div className="space-y-4">
+                            {[0, 1, 2, 3].map((i) => (
+                                <SkeletonBlock key={i} className="h-9 w-full" />
+                            ))}
+                        </div>
+                    ) : pages.length === 0 ? (
+                        <p className="text-[15px] text-ink-muted">No page views in this period yet.</p>
+                    ) : (
+                        <ul className="space-y-4">
+                            {pages.map((p) => {
+                                const share = totalViews ? Math.round((p.count / totalViews) * 100) : 0;
+                                return (
+                                    <li key={p._id}>
+                                        <div className="flex items-baseline justify-between gap-3 text-[15px]">
+                                            <span className="text-ink">{PAGE_NAMES[p._id] ?? p._id}</span>
+                                            <span className="font-mono text-[13px] text-ink-muted">
+                                                {p.count} <span className="text-ink-faint">· {share}%</span>
+                                            </span>
+                                        </div>
+                                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                                            <div className="h-full rounded-full bg-ink-muted" style={{ width: `${Math.max(share, 2)}%` }} />
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </Panel>
+            </div>
+
+            {/* Recent changes and shortcuts */}
+            <div className="mt-4 grid grid-cols-1 gap-4 md:mt-6 lg:grid-cols-3">
+                <Panel title="Recently changed" className="lg:col-span-2">
+                    {!content ? (
+                        <div className="space-y-3">
+                            {[0, 1, 2].map((i) => (
+                                <SkeletonBlock key={i} className="h-12 w-full" />
+                            ))}
+                        </div>
+                    ) : recent.length === 0 ? (
+                        <p className="text-[15px] text-ink-muted">Nothing here yet. Add a project to get started.</p>
+                    ) : (
+                        <ul className="-mx-2">
+                            {recent.map((item) => (
+                                <li key={`${item.kind}-${item.href}-${item.when}`}>
+                                    <Link
+                                        href={item.href}
+                                        className="group flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-2"
+                                    >
+                                        <span className="label-mono w-16 shrink-0 text-ink-muted">{item.kind}</span>
+                                        <span className="min-w-0 flex-1 truncate text-[15px] text-ink">{item.text}</span>
+                                        <span className="hidden shrink-0 text-sm text-ink-muted sm:inline">{timeAgo(item.when)}</span>
+                                        <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-faint transition-colors group-hover:text-ink" />
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Panel>
+
+                <div className="flex flex-col gap-4">
+                    <Panel title="Add something">
+                        <ul className="-mx-2">
+                            {[
+                                { label: "New project", href: "/admin/projects/add" },
+                                { label: "New work entry", href: "/admin/work/add" },
+                                { label: "New résumé", href: "/admin/resume/add" },
+                            ].map((a) => (
+                                <li key={a.href}>
+                                    <Link
+                                        href={a.href}
+                                        className="group flex min-h-12 items-center gap-3 rounded-xl px-2 transition-colors hover:bg-surface-2"
+                                    >
+                                        <span className="flex size-8 items-center justify-center rounded-full border border-line-2 text-ink-muted transition-colors group-hover:border-signal group-hover:text-signal">
+                                            <Plus aria-hidden className="size-4" />
+                                        </span>
+                                        <span className="flex-1 text-[15px] text-ink">{a.label}</span>
+                                        <ChevronRight aria-hidden className="size-4 text-ink-faint transition-colors group-hover:text-ink" />
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </Panel>
+
+                    {tech.length > 0 && (
+                        <Panel title="Most used in projects">
+                            <ul className="flex flex-wrap gap-2">
+                                {tech.map(([name, n]) => (
+                                    <li key={name} className="rounded-full border border-line-2 px-3 py-1.5 text-sm text-ink">
+                                        {name} <span className="font-mono text-[12px] text-ink-muted">{n}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Panel>
+                    )}
                 </div>
-            ) : (
-                <>
-                    {/* Stats Bento Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {/* Projects Card */}
-                        <div className="bg-[#09090b] border border-[#27272a] hover:border-[#3f3f46] hover:shadow-[0_0_40px_rgba(59,130,246,0.05)] transition-all duration-300 p-6 rounded-2xl flex flex-col justify-between min-h-[160px]">
-                            <div className="flex justify-between items-start">
-                                <span className="text-[#a1a1aa] text-xs font-semibold uppercase tracking-widest">Total Projects</span>
-                                <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                                    <Folder className="w-5 h-5" />
-                                </div>
-                            </div>
-                            <div className="mt-4 flex items-end justify-between">
-                                <div>
-                                    <h3 className="text-3xl font-bold text-[#e5e1e4] font-sans">{projectCount}</h3>
-                                    <p className="text-emerald-500 text-xs mt-1 flex items-center gap-1">
-                                        <TrendingUp className="w-3.5 h-3.5" /> +12%
-                                    </p>
-                                </div>
-                                <svg className="w-24 h-12 overflow-visible">
-                                    <polyline fill="none" points="0,40 10,35 20,42 30,20 40,30 50,15 60,25 70,10 80,15 90,5" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></polyline>
-                                </svg>
-                            </div>
-                        </div>
-
-                        {/* Work Experience Card */}
-                        <div className="bg-[#09090b] border border-[#27272a] hover:border-[#3f3f46] hover:shadow-[0_0_40px_rgba(59,130,246,0.05)] transition-all duration-300 p-6 rounded-2xl flex flex-col justify-between min-h-[160px]">
-                            <div className="flex justify-between items-start">
-                                <span className="text-[#a1a1aa] text-xs font-semibold uppercase tracking-widest">Work Experiences</span>
-                                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500">
-                                    <Briefcase className="w-5 h-5" />
-                                </div>
-                            </div>
-                            <div className="mt-4 flex items-end justify-between">
-                                <div>
-                                    <h3 className="text-3xl font-bold text-[#e5e1e4] font-sans">{String(workCount).padStart(2, '0')}</h3>
-                                    <p className="text-muted-foreground text-xs mt-1">Steady</p>
-                                </div>
-                                <svg className="w-24 h-12 overflow-visible">
-                                    <polyline fill="none" points="0,25 20,25 40,25 60,25 80,25 90,25" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></polyline>
-                                </svg>
-                            </div>
-                        </div>
-
-                        {/* Testimonials Card */}
-                        <div className="bg-[#09090b] border border-[#27272a] hover:border-[#3f3f46] hover:shadow-[0_0_40px_rgba(59,130,246,0.05)] transition-all duration-300 p-6 rounded-2xl flex flex-col justify-between min-h-[160px]">
-                            <div className="flex justify-between items-start">
-                                <span className="text-[#a1a1aa] text-xs font-semibold uppercase tracking-widest">Testimonials</span>
-                                <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500">
-                                    <MessageSquare className="w-5 h-5" />
-                                </div>
-                            </div>
-                            <div className="mt-4 flex items-end justify-between">
-                                <div>
-                                    <h3 className="text-3xl font-bold text-[#e5e1e4] font-sans">{testimonialCount}</h3>
-                                    <p className="text-emerald-500 text-xs mt-1 flex items-center gap-1">
-                                        <Sparkles className="w-3.5 h-3.5" /> New review
-                                    </p>
-                                </div>
-                                <svg className="w-24 h-12 overflow-visible">
-                                    <polyline fill="none" points="0,40 15,30 30,35 45,15 60,20 75,5 90,10" stroke="#a855f7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></polyline>
-                                </svg>
-                            </div>
-                        </div>
-
-                        {/* Profile Views Card */}
-                        <div className="bg-[#09090b] border border-[#27272a] hover:border-[#3f3f46] hover:shadow-[0_0_40px_rgba(59,130,246,0.05)] transition-all duration-300 p-6 rounded-2xl flex flex-col justify-between min-h-[160px]">
-                            <div className="flex justify-between items-start">
-                                <span className="text-[#a1a1aa] text-xs font-semibold uppercase tracking-widest">Profile Views</span>
-                                <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500">
-                                    <Eye className="w-5 h-5" />
-                                </div>
-                            </div>
-                            <div className="mt-4 flex items-end justify-between">
-                                <div>
-                                    <h3 className="text-3xl font-bold text-[#e5e1e4] font-sans">
-                                        {totalViews >= 1000 ? `${(totalViews / 1000).toFixed(1)}k` : totalViews}
-                                    </h3>
-                                    <p className="text-rose-500 text-xs mt-1 flex items-center gap-1">
-                                        <TrendingDown className="w-3.5 h-3.5" /> -2%
-                                    </p>
-                                </div>
-                                <svg className="w-24 h-12 overflow-visible">
-                                    <polyline fill="none" points="0,5 20,15 40,10 60,30 80,25 90,45" stroke="#f43f5e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></polyline>
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Charts & Actions Row */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        {/* Traffic Trend Chart */}
-                        <div className="lg:col-span-2 bg-[#09090b] border border-[#27272a] p-8 rounded-2xl">
-                            <div className="flex items-center justify-between mb-8">
-                                <div>
-                                    <h4 className="text-xl font-bold text-[#e5e1e4]">Traffic Trend</h4>
-                                    <p className="text-muted-foreground text-sm mt-1">Page visits over the selected range</p>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="w-3 h-3 rounded-full bg-primary animate-pulse"></span>
-                                    <span className="text-xs text-muted-foreground">Total Views</span>
-                                </div>
-                            </div>
-
-                            <div className="h-64 w-full">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={trendData}>
-                                        <defs>
-                                            <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                                        <XAxis
-                                            dataKey="date"
-                                            axisLine={false}
-                                            tickLine={false}
-                                            tick={{ fontSize: 10, fill: '#71717a' }}
-                                            dy={10}
-                                        />
-                                        <YAxis
-                                            axisLine={false}
-                                            tickLine={false}
-                                            tick={{ fontSize: 10, fill: '#71717a' }}
-                                        />
-                                        <Tooltip
-                                            contentStyle={{ backgroundColor: '#09090b', border: '1px solid #27272a', borderRadius: '12px' }}
-                                            itemStyle={{ fontSize: '12px', color: '#e5e1e4' }}
-                                            labelStyle={{ color: '#71717a', fontWeight: 'bold' }}
-                                        />
-                                        <Area
-                                            type="monotone"
-                                            dataKey="total"
-                                            stroke="#3b82f6"
-                                            strokeWidth={2.5}
-                                            fillOpacity={1}
-                                            fill="url(#colorTotal)"
-                                        />
-                                    </AreaChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-
-                        {/* Quick Actions Card */}
-                        <div className="bg-[#09090b] border border-[#27272a] p-8 rounded-2xl flex flex-col justify-between">
-                            <div>
-                                <h4 className="text-xl font-bold text-[#e5e1e4] mb-6">Quick Actions</h4>
-                                <div className="space-y-3">
-                                    <button
-                                        onClick={() => router.push('/admin/projects/add')}
-                                        className="w-full p-4 rounded-xl bg-[#18181b]/30 border border-[#27272a] flex items-center justify-between hover:border-primary/50 hover:bg-[#18181b]/50 transition-all duration-200 group text-left"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <PlusCircle className="w-5 h-5 text-primary" />
-                                            <span className="text-sm font-medium text-[#e5e1e4]">New Project</span>
-                                        </div>
-                                        <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-                                    </button>
-
-                                    <button
-                                        onClick={() => router.push('/admin/resume/add')}
-                                        className="w-full p-4 rounded-xl bg-[#18181b]/30 border border-[#27272a] flex items-center justify-between hover:border-primary/50 hover:bg-[#18181b]/50 transition-all duration-200 group text-left"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <Briefcase className="w-5 h-5 text-amber-500" />
-                                            <span className="text-sm font-medium text-[#e5e1e4]">Log Experience</span>
-                                        </div>
-                                        <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-                                    </button>
-
-                                    <button
-                                        className="w-full p-4 rounded-xl bg-[#18181b]/30 border border-[#27272a] flex items-center justify-between hover:border-primary/50 hover:bg-[#18181b]/50 transition-all duration-200 group text-left opacity-70 hover:opacity-100"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <Zap className="w-5 h-5 text-purple-500" />
-                                            <span className="text-sm font-medium text-[#e5e1e4]">Sync LinkedIn</span>
-                                        </div>
-                                        <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-                                    </button>
-
-                                    <button
-                                        className="w-full p-4 rounded-xl bg-[#18181b]/30 border border-[#27272a] flex items-center justify-between hover:border-primary/50 hover:bg-[#18181b]/50 transition-all duration-200 group text-left opacity-70 hover:opacity-100"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <Download className="w-5 h-5 text-rose-500" />
-                                            <span className="text-sm font-medium text-[#e5e1e4]">Generate PDF</span>
-                                        </div>
-                                        <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Bottom Row - Activity & Tech Breadth */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {/* Recent Activity */}
-                        <div className="bg-[#09090b] border border-[#27272a] p-8 rounded-2xl">
-                            <div className="flex items-center justify-between mb-6">
-                                <h4 className="text-xl font-bold text-[#e5e1e4]">System Feed</h4>
-                                <span className="text-sm text-primary hover:underline cursor-pointer">View All</span>
-                            </div>
-                            <div className="space-y-6">
-                                <div className="flex gap-4 relative">
-                                    <div className="absolute left-[11px] top-6 bottom-0 w-[1px] bg-[#27272a]"></div>
-                                    <div className="w-6 h-6 rounded-full bg-primary/20 border border-primary flex items-center justify-center z-10 shrink-0">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_8px_#adc6ff]"></div>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-[#e5e1e4]">Updated &quot;Cloud Architecture Framework&quot; Project</p>
-                                        <p className="text-xs text-muted-foreground mt-1">2 hours ago • Project Dashboard</p>
-                                    </div>
-                                </div>
-
-                                <div className="flex gap-4 relative">
-                                    <div className="absolute left-[11px] top-6 bottom-0 w-[1px] bg-[#27272a]"></div>
-                                    <div className="w-6 h-6 rounded-full bg-zinc-800 border border-[#27272a] flex items-center justify-center z-10 shrink-0">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-400"></div>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-[#e5e1e4]">New Testimonial received from Sarah J.</p>
-                                        <p className="text-xs text-muted-foreground mt-1">5 hours ago • Social Proof</p>
-                                    </div>
-                                </div>
-
-                                <div className="flex gap-4">
-                                    <div className="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-500 flex items-center justify-center z-10 shrink-0">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_#ffb786]"></div>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-[#e5e1e4]">Added &quot;Senior Solutions Architect&quot; role at Vercel</p>
-                                        <p className="text-xs text-muted-foreground mt-1">Yesterday • Career Path</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Technology Breadth */}
-                        <div className="bg-[#09090b] border border-[#27272a] p-8 rounded-2xl flex flex-col justify-between">
-                            <div>
-                                <div className="flex items-center justify-between mb-6">
-                                    <h4 className="text-xl font-bold text-[#e5e1e4]">Technology Breadth</h4>
-                                    <Info className="w-5 h-5 text-muted-foreground" />
-                                </div>
-
-                                <div className="space-y-4">
-                                    {techBreadth.length > 0 ? (
-                                        techBreadth.map((tech, idx) => {
-                                            const colors = ["bg-primary", "bg-amber-500", "bg-purple-500", "bg-rose-500"];
-                                            const textColors = ["text-primary", "text-amber-500", "text-purple-500", "text-rose-500"];
-                                            const color = colors[idx % colors.length];
-                                            const textColor = textColors[idx % textColors.length];
-
-                                            return (
-                                                <div key={tech.name}>
-                                                    <div className="flex justify-between text-sm mb-2">
-                                                        <span className="text-[#e5e1e4]">{tech.name}</span>
-                                                        <span className={`${textColor} font-mono font-semibold`}>{tech.percentage}%</span>
-                                                    </div>
-                                                    <div className="w-full h-2 bg-[#18181b] rounded-full overflow-hidden">
-                                                        <div
-                                                            className={`h-full ${color} rounded-full transition-all duration-1000`}
-                                                            style={{ width: `${tech.percentage}%` }}
-                                                        ></div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    ) : (
-                                        <div className="text-sm text-muted-foreground py-4">
-                                            No tech stack data available yet.
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="mt-8 p-4 bg-[#18181b]/50 rounded-xl border border-[#27272a] flex items-center gap-4">
-                                <Lightbulb className="w-8 h-8 text-primary shrink-0" />
-                                <p className="text-sm text-[#e5e1e4]">
-                                    You&apos;re in the <span className="text-primary font-bold">top 5%</span> of cloud architects in your region this quarter.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </>
-            )}
-        </div>
+            </div>
+        </>
     );
 }
