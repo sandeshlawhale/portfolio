@@ -119,7 +119,7 @@ export default function AdminProjectsPage() {
                     {filteredProjects.map((project: Project) => {
                         const oldProj = project as unknown as { timeline?: string; role?: string; gitlink?: string; demoLink?: string; techstack?: string[] };
                         const date = project.quickInfo?.date || oldProj.timeline || "";
-                        const role = project.quickInfo?.role || oldProj.role || "Developer";
+                        const type = project.category || "Project";
                         const github = project.links?.github || oldProj.gitlink || "";
                         const live = project.links?.live || oldProj.demoLink || "";
                         const techStackList = project.techStack || oldProj.techstack || [];
@@ -200,7 +200,7 @@ export default function AdminProjectsPage() {
                                         )}
                                     </div>
                                     <div className="mt-auto pt-4 border-t border-[#424754] flex items-center justify-between text-[#c2c6d6]">
-                                        <span className="text-[12px] font-medium uppercase tracking-wider">{role}</span>
+                                        <span className="text-[12px] font-medium uppercase tracking-wider">{type}</span>
                                         <span className="text-[12px] font-medium uppercase tracking-widest opacity-60">
                                             {project.draft ? "WIP" : "Live"}
                                         </span>

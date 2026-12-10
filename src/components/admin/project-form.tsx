@@ -16,13 +16,19 @@ interface ProjectFormProps {
     isEdit?: boolean;
 }
 
+// Choices for the facts row on a project's page
+const TYPES = ["Web app", "Mobile app"];
+const STATUSES = ["Live", "In development"];
+// Keeps an older saved value selectable until it is changed
+const withCurrent = (list: string[], current: string) => (current && !list.includes(current) ? [...list, current] : list);
+
 export default function ProjectForm({ initialData, isEdit = false }: ProjectFormProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
 
     // Form States - Basic Information
     const [name, setName] = useState(initialData?.name || "");
-    const [category, setCategory] = useState(initialData?.category || "");
+    const [category, setCategory] = useState(initialData?.category || "Web app");
     const [shortDescription, setShortDescription] = useState(initialData?.shortDescription || "");
     const [description, setDescription] = useState<string>(() => {
         if (!initialData?.description) return "";
@@ -32,11 +38,10 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
     const [featured, setFeatured] = useState(initialData?.featured || false);
 
     // Form States - Quick Information
-    const [role, setRole] = useState(initialData?.quickInfo?.role || "");
     const [date, setDate] = useState(initialData?.quickInfo?.date || "");
     const [team, setTeam] = useState(initialData?.quickInfo?.team || "Solo");
     const [company, setCompany] = useState(initialData?.quickInfo?.company || "");
-    const [status, setStatus] = useState(initialData?.quickInfo?.status || "Completed");
+    const [status, setStatus] = useState(initialData?.quickInfo?.status || "Live");
 
     // Form States - Links
     const [github, setGithub] = useState(initialData?.links?.github || "");
@@ -58,9 +63,6 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
 
     // Case study
     const [slug, setSlug] = useState(initialData?.slug || "");
-    const [challenge, setChallenge] = useState(initialData?.challenge || "");
-    const [approach, setApproach] = useState(initialData?.approach || "");
-    const [outcome, setOutcome] = useState(initialData?.outcome || "");
     const [gallery, setGallery] = useState<string[]>(initialData?.gallery || []);
     const [galleryFiles, setGalleryFiles] = useState<{ file: File; preview: string }[]>([]);
     const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -145,7 +147,7 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
             formData.append("techStack", JSON.stringify(techStack));
 
             // Append Quick Info
-            const quickInfo = { role, date, team, company, status };
+            const quickInfo = { date, team, company, status };
             formData.append("quickInfo", JSON.stringify(quickInfo));
 
             // Append Links
@@ -162,9 +164,6 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
 
             // Case study
             formData.append("slug", slugify(slug || name));
-            formData.append("challenge", challenge);
-            formData.append("approach", approach);
-            formData.append("outcome", outcome);
             formData.append("gallery", JSON.stringify(gallery));
             galleryFiles.forEach(({ file }) => formData.append("galleryFiles", file));
             formData.append("testimonial", testimonialId);
@@ -238,14 +237,16 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Category</label>
-                                <input
-                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all placeholder:text-[#424754]"
-                                    type="text"
-                                    placeholder="Artificial Intelligence / Web App"
+                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Type</label>
+                                <select
+                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all cursor-pointer"
                                     value={category}
                                     onChange={(e) => setCategory(e.target.value)}
-                                />
+                                >
+                                    {withCurrent(TYPES, category).map((t) => (
+                                        <option key={t} value={t}>{t}</option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
 
@@ -281,60 +282,49 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                             <div className="space-y-2">
-                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Role</label>
+                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Year</label>
                                 <input
                                     className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all placeholder:text-[#424754]"
                                     type="text"
-                                    placeholder="Lead Architect / Full-Stack Engineer"
-                                    value={role}
-                                    onChange={(e) => setRole(e.target.value)}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Date / Timeline</label>
-                                <input
-                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all placeholder:text-[#424754]"
-                                    type="text"
-                                    placeholder="Jan 2024 - Mar 2024"
+                                    placeholder="2025"
                                     value={date}
                                     onChange={(e) => setDate(e.target.value)}
                                 />
                             </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                             <div className="space-y-2">
-                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Team Structure</label>
-                                <select
-                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all cursor-pointer"
-                                    value={team}
-                                    onChange={(e) => setTeam(e.target.value)}
-                                >
-                                    <option value="Solo">Solo Project</option>
-                                    <option value="Team">Team Collaboration</option>
-                                </select>
-                            </div>
-                            <div className="space-y-2">
-                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Company / Client</label>
-                                <input
-                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all placeholder:text-[#424754]"
-                                    type="text"
-                                    placeholder="Acme Corp"
-                                    value={company}
-                                    onChange={(e) => setCompany(e.target.value)}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Project Status</label>
+                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Status</label>
                                 <select
                                     className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all cursor-pointer"
                                     value={status}
                                     onChange={(e) => setStatus(e.target.value)}
                                 >
-                                    <option value="Completed">Completed</option>
-                                    <option value="Active">Active</option>
-                                    <option value="In Progress">In Progress</option>
-                                    <option value="Archived">Archived</option>
+                                    {withCurrent(STATUSES, status).map((t) => (
+                                        <option key={t} value={t}>{t}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                            <div className="space-y-2">
+                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Client</label>
+                                <input
+                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all placeholder:text-[#424754]"
+                                    type="text"
+                                    placeholder="Leave empty for personal projects"
+                                    value={company}
+                                    onChange={(e) => setCompany(e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Team</label>
+                                <select
+                                    className="bg-[#030303] border border-[#27272a] rounded-lg px-4 py-2.5 w-full text-[#e5e1e4] focus:outline-none focus:border-[#adc6ff] focus:ring-4 focus:ring-[#adc6ff]/10 transition-all cursor-pointer"
+                                    value={team}
+                                    onChange={(e) => setTeam(e.target.value)}
+                                >
+                                    <option value="Solo">Solo (hidden on the page)</option>
+                                    <option value="Team">Team</option>
                                 </select>
                             </div>
                         </div>
@@ -365,19 +355,6 @@ export default function ProjectForm({ initialData, isEdit = false }: ProjectForm
                                 />
                             </div>
                             <p className="text-[11px] text-[#8c909f]">Leave empty to use the project name. Changing it breaks links already shared.</p>
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">The Brief (challenge)</label>
-                            <RichTextEditor value={challenge} onChange={setChallenge} placeholder="What problem were you solving, and for whom?" />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">What I Built (approach)</label>
-                            <RichTextEditor value={approach} onChange={setApproach} placeholder="Key decisions, architecture, the hard parts..." />
-                        </div>
-                        <div className="space-y-2">
-                            <label className="block text-[11px] font-semibold text-[#c2c6d6] uppercase tracking-wider">Outcome</label>
-                            <RichTextEditor value={outcome} onChange={setOutcome} placeholder="Results, numbers, what you learned..." />
                         </div>
 
                         <div className="space-y-3">

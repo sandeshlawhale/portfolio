@@ -61,12 +61,13 @@ export default async function CaseStudyPage({ params }: Props) {
   const { project, index, total, next, testimonial } = cs;
   const q = project.quickInfo;
 
+  // Role is left out on purpose: it read the same on every project. Team only shows for team work.
   const facts: [string, string | undefined][] = [
+    ["Year", q.date],
     ["Type", project.category],
-    ["Role", q.role],
-    ["Timeline", q.date],
-    ["Team", [q.team, q.company].filter(Boolean).join(" · ")],
     ["Status", q.status],
+    ["Client", q.company],
+    ["Team", q.team && q.team !== "Solo" ? q.team : undefined],
   ];
 
   const links = [
@@ -75,12 +76,8 @@ export default async function CaseStudyPage({ params }: Props) {
     ...(project.links.other || []).filter((l) => l.url).map((l) => ({ label: l.label || "Link", url: l.url })),
   ].filter(Boolean) as { label: string; url: string }[];
 
-  const chapters: [string, string | undefined][] = [
-    ["Overview", project.description],
-    ["The brief", project.challenge],
-    ["What I built", project.approach],
-    ["Outcome", project.outcome],
-  ];
+  // One Overview, written and split up however you like in the admin panel's description
+  const chapters: [string, string | undefined][] = [["Overview", project.description]];
 
   return (
     <>
