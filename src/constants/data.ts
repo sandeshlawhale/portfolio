@@ -53,17 +53,22 @@ const NavLinks = [
   { id: 4, key: "4", title: "Contact", href: "/contact" },
 ];
 
+type MainLink = { id: string; title: string; page?: string; key: string };
+
+/** Home, the top of the home page. Alt+1 goes there. */
+const HomeLink: MainLink = { id: "top", title: "Home", key: "1" };
+
 /**
- * The site's main links, in home page order. Number keys 1–5 open them. A link with a `page`
- * goes to that page; one without (Experience, Lab) scrolls to its section of the home page.
+ * The site's main links, in home page order. Alt+2–6 open them (Alt+1 is Home). A link with a
+ * `page` goes to that page; one without (Experience, Lab) scrolls to its section of the home page.
  */
-const SectionLinks: { id: string; title: string; page?: string; key: string }[] = [
+const SectionLinks: MainLink[] = [
   { id: "work", title: "Work", page: "/projects" },
   { id: "experience", title: "Experience" },
   { id: "about", title: "About", page: "/about" },
   { id: "lab", title: "Lab" },
   { id: "contact", title: "Contact", page: "/contact" },
-].map((l, i) => ({ ...l, key: String(i + 1) }));
+].map((l, i) => ({ ...l, key: String(i + 2) }));
 
 const TechStack = {
   frontend: [
@@ -257,4 +262,4 @@ const Experience = [
 ];
 
 
-export { MyData, NavLinks, SectionLinks, TechStack, MyGames, Stack, Experience };
+export { MyData, NavLinks, HomeLink, SectionLinks, TechStack, MyGames, Stack, Experience };

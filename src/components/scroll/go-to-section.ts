@@ -4,7 +4,7 @@ import { navigate } from "@/components/transition/page-transition";
 type Router = { push: (href: string) => void };
 
 /**
- * The main link an Alt+1–5 press asks for (Option+1–5 on a Mac), or undefined. Read from the
+ * The main link an Alt+1–6 press asks for (Option+1–5 on a Mac), or undefined. Read from the
  * physical key, since Option+digit types a symbol on a Mac; Ctrl+Alt is AltGr, so it's left alone.
  */
 export function linkForShortcut<L extends { key: string }>(e: KeyboardEvent, links: L[]) {

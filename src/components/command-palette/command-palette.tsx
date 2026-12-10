@@ -7,7 +7,7 @@ import Lenis from "lenis";
 import { toast } from "sonner";
 import { ArrowUp, ArrowUpRight, CornerDownLeft, Copy, FileText, MoonStar, Search, SunMedium, Terminal } from "lucide-react";
 import { searchIndex } from "@/constants/searchIndex";
-import { MyData, SectionLinks } from "@/constants/data";
+import { HomeLink, MyData, SectionLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
 import { useShift } from "@/components/theme/use-shift";
 import { goToSection, openLink, shortcutLabel } from "@/components/scroll/go-to-section";
@@ -59,7 +59,7 @@ export default function CommandPalette() {
         id: "page-top",
         group: "Pages" as const,
         title: "Home",
-        hint: "Top",
+        hint: shortcutLabel(HomeLink.key, mac),
         icon: <ArrowUp className="size-4" aria-hidden />,
         run: () => goToSection("top", router),
       },
