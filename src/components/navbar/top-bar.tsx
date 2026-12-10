@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { SectionLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
-import { goToSection } from "@/components/scroll/go-to-section";
+import { openLink } from "@/components/scroll/go-to-section";
 
 /**
  * Fixed top bar. `mix-blend-difference` with white text keeps it legible over
  * any background, light or dark, without a solid strip.
- * The links jump to sections of the home page; on small screens they hide and
+ * Work, About and Contact open their pages; Experience and Lab jump to their home page sections.
+ * On small screens the links hide and
  * "Menu" (the command menu, which also holds the day/night switch) is the navigation.
  */
 const TopBar = () => {
@@ -23,19 +24,19 @@ const TopBar = () => {
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setShortcut("⌘K");
   }, []);
 
-  // On the home page the links are plain anchors so the smooth scroller glides to them;
-  // elsewhere they go to the home page and land on the section.
+  // A section link is a plain anchor on the home page so the smooth scroller glides to it;
+  // elsewhere it goes to the home page and lands on the section.
   const onHome = pathname === "/";
-  const hrefFor = (id: string) => (onHome ? `#${id}` : `/#${id}`);
+  const hrefFor = ({ id, page }: { id: string; page?: string }) => page ?? (onHome ? `#${id}` : `/#${id}`);
 
-  // Number keys 1–5 jump to the matching section.
+  // Number keys 1–5 open the matching link.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable) return;
       const link = SectionLinks.find((n) => n.key === e.key);
-      if (link) goToSection(link.id, router);
+      if (link) openLink(link, router);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -50,14 +51,15 @@ const TopBar = () => {
 
       <nav aria-label="Primary" className="hidden md:block">
         <ul className="flex items-center gap-7 text-[17px]">
-          {SectionLinks.map(({ id, title, key }) => (
-            <li key={id}>
+          {SectionLinks.map((link) => (
+            <li key={link.id}>
               <Link
-                href={hrefFor(id)}
-                aria-keyshortcuts={key}
+                href={hrefFor(link)}
+                aria-current={link.page && pathname.startsWith(link.page) ? "page" : undefined}
+                aria-keyshortcuts={link.key}
                 className="relative inline-block py-2.5 after:absolute after:inset-x-0 after:bottom-1.5 after:h-px after:origin-right after:scale-x-0 after:bg-current after:transition-transform after:duration-[450ms] after:ease-out-expo hover:after:origin-left hover:after:scale-x-100"
               >
-                {title}
+                {link.title}
               </Link>
             </li>
           ))}

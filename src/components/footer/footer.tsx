@@ -6,7 +6,7 @@ import FooterMark from "./footer-mark";
 // Every column and every row shares one rhythm: same gap, same line height
 const COLUMN = "flex flex-col gap-2";
 
-// The home page sections the footer points to (the Lab stays a home page discovery)
+// The main links, as in the top bar: their pages, or home page sections (the Lab stays a home page discovery)
 const PAGES = SectionLinks.filter((l) => l.id !== "lab");
 const ITEM = "w-fit leading-6 transition-colors hover:text-signal";
 
@@ -37,7 +37,7 @@ const Footer = ({ className }: { className?: string }) => {
 
       <nav aria-label="Footer" className={COLUMN}>
         {PAGES.map((l) => (
-          <Link key={l.id} href={`/#${l.id}`} className={ITEM}>
+          <Link key={l.id} href={l.page ?? `/#${l.id}`} className={ITEM}>
             {l.title}
           </Link>
         ))}

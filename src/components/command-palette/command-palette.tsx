@@ -10,7 +10,7 @@ import { searchIndex } from "@/constants/searchIndex";
 import { MyData, SectionLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
 import { useShift } from "@/components/theme/use-shift";
-import { goToSection } from "@/components/scroll/go-to-section";
+import { goToSection, openLink } from "@/components/scroll/go-to-section";
 import { navigate } from "@/components/transition/page-transition";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +64,7 @@ export default function CommandPalette() {
         title: l.title,
         hint: l.key,
         icon: <ArrowUpRight className="size-4" aria-hidden />,
-        run: () => goToSection(l.id, router),
+        run: () => openLink(l, router),
       })),
       {
         id: "copy-email",

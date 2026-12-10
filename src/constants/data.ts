@@ -53,13 +53,16 @@ const NavLinks = [
   { id: 4, key: "4", title: "Contact", href: "/contact" },
 ];
 
-/** Sections of the home page, in page order. Number keys 1–5 jump to them. */
-const SectionLinks = [
-  { id: "work", title: "Work" },
+/**
+ * The site's main links, in home page order. Number keys 1–5 open them. A link with a `page`
+ * goes to that page; one without (Experience, Lab) scrolls to its section of the home page.
+ */
+const SectionLinks: { id: string; title: string; page?: string; key: string }[] = [
+  { id: "work", title: "Work", page: "/projects" },
   { id: "experience", title: "Experience" },
-  { id: "about", title: "About" },
+  { id: "about", title: "About", page: "/about" },
   { id: "lab", title: "Lab" },
-  { id: "contact", title: "Contact" },
+  { id: "contact", title: "Contact", page: "/contact" },
 ].map((l, i) => ({ ...l, key: String(i + 1) }));
 
 const TechStack = {

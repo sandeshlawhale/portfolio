@@ -3,6 +3,15 @@ import { navigate } from "@/components/transition/page-transition";
 
 type Router = { push: (href: string) => void };
 
+/** Opens one of the main links: its own page when it has one, otherwise its home page section. */
+export function openLink(link: { id: string; page?: string }, router: Router) {
+  if (link.page) {
+    if (window.location.pathname !== link.page) navigate(link.page, router);
+    return;
+  }
+  goToSection(link.id, router);
+}
+
 /**
  * Glide to a section of the home page ("top" is the hero). On the home page it uses the
  * page's smooth scroller, so it feels the same as scrolling by hand; on any other page it
