@@ -424,6 +424,12 @@ body::after {
   display: none;
 }
 
+/* Easter egg (knock on "my desk"): the zoom layer sits behind the page, so the body's own
+   background steps aside while it plays (the html behind it is the same colour) */
+html[data-desk-zoom] body {
+  background-color: transparent;
+}
+
 /* Easter egg (Konami code): the site on a CRT monitor. Scanlines and a vignette in a layer above
    everything that takes no clicks, a slight flicker, and red/cyan fringes on the text. */
 html[data-crt]::after {
