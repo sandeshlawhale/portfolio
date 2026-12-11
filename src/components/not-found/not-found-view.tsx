@@ -7,8 +7,9 @@ import { ArrowRight } from "lucide-react";
 import { NavLinks } from "@/constants/data";
 import { useAppContext } from "@/context/AppContext";
 import ThemeToggle from "@/components/theme/theme-toggle";
+import NotFoundTerminal from "./not-found-terminal";
 
-/** 404 as a failed shell command, with real places to go next. */
+/** 404 as a failed shell command (one you can keep typing into), with real places to go next. */
 export default function NotFoundView() {
   const pathname = usePathname() || "/";
   const { openPalette } = useAppContext();
@@ -30,15 +31,7 @@ export default function NotFoundView() {
       <main id="content" className="px-gutter flex flex-1 flex-col justify-center gap-[clamp(28px,4vw,48px)] py-12">
         <p className="label-mono text-mutedText">Error 404</p>
 
-        <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-surface p-5 font-mono text-[clamp(13px,1.2vw,15px)] leading-relaxed">
-          <p className="whitespace-nowrap">
-            <span className="text-signal">guest@sandesh</span>
-            <span className="text-mutedText">:~$</span> cd {pathname}
-          </p>
-          <p className="whitespace-nowrap text-mutedText">
-            bash: cd: {pathname}: No such file or directory
-          </p>
-        </div>
+        <NotFoundTerminal pathname={pathname} />
 
         <h1 className="font-display-condensed text-[clamp(64px,13vw,240px)] font-bold uppercase leading-[0.84]">
           Page not

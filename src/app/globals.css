@@ -424,6 +424,34 @@ body::after {
   display: none;
 }
 
+/* Easter egg (Konami code): the site on a CRT monitor. Scanlines and a vignette in a layer above
+   everything that takes no clicks, a slight flicker, and red/cyan fringes on the text. */
+html[data-crt]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.5) 100%);
+  animation: crt-flicker 0.12s steps(2) infinite, crt-on 0.5s ease-out;
+}
+html[data-crt] body {
+  text-shadow: 0.7px 0 rgb(255 40 90 / 0.4), -0.7px 0 rgb(0 210 255 / 0.4);
+}
+@keyframes crt-flicker {
+  50% { opacity: 0.94; }
+}
+@keyframes crt-on {
+  from { background-color: rgb(255 255 255 / 0.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-crt]::after {
+    animation: none;
+  }
+}
+
 /* Lab bento card */
 @utility lab-card {
   display: flex;

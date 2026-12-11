@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import DeskPeek, { type Peek } from "./desk-peek";
 
 /**
  * A line-drawn skyline whose windows light up with the time of day in Nagpur.
  * Most windows follow the city's rhythm (dark at midday, busiest in the evening); one orange
  * window, "my desk", is lit during the night shift. The ground is the footer's divider line,
  * so the drawing has no base line of its own.
+ *
+ * Easter egg: knock on "my desk" (click the window or its label). If the light's on, I turn round,
+ * wave and switch it off; knock again and it comes back on, with me back at the keyboard.
  */
 
 // Night shift, in IST hours: from NIGHT_START until NIGHT_END (past midnight)
@@ -113,10 +118,13 @@ const istMinutes = () => {
   return (d.getUTCHours() * 60 + d.getUTCMinutes() + 330) % 1440;
 };
 
-function caption(m: number) {
+function caption(m: number, desk: boolean | null) {
   const h = m / 60;
   const hh = Math.floor(h);
   const time = `${((hh + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${hh < 12 ? "am" : "pm"}`;
+  // After a knock: the window says what the clock would not
+  if (desk === false) return `${time} in Nagpur. Lights out, taking a break.`;
+  if (desk === true && !(h >= NIGHT_START || h < NIGHT_END)) return `${time} in Nagpur. Fine, you got me back at my desk.`;
   if (h >= NIGHT_START || h < NIGHT_END) return `${time} in Nagpur. My window's lit, I'm building.`;
   if (h >= 9 && h < 17) return `${time} in Nagpur. Lights off, I'm at my 9-to-5.`;
   if (h >= 17) return `${time} in Nagpur. The lights are coming on.`;
@@ -127,6 +135,10 @@ function caption(m: number) {
 export default function NightSkyline({ className = "" }: { className?: string }) {
   // Unknown until the browser knows the time: the server draws the city with every light off
   const [minutes, setMinutes] = useState<number | null>(null);
+  // Set by knocking: the desk light on or off whatever the clock says (null: follow the clock)
+  const [desk, setDesk] = useState<boolean | null>(null);
+  const [peek, setPeek] = useState<Peek | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
     setMinutes(istMinutes());
@@ -134,17 +146,36 @@ export default function NightSkyline({ className = "" }: { className?: string })
     return () => clearInterval(id);
   }, []);
 
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
   const h = minutes === null ? 12 : minutes / 60;
   const share = minutes === null ? 0 : litShare(h);
   const night = minutes !== null && (h >= 18.5 || h < 6);
-  const myDesk = minutes !== null && (h >= NIGHT_START || h < NIGHT_END);
+  const myDesk = desk ?? (minutes !== null && (h >= NIGHT_START || h < NIGHT_END));
+
+  const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
+  const knock = () => {
+    if (peek || minutes === null) return; // let the scene play out
+    if (myDesk) {
+      setPeek("hi");
+      later(1500, () => setPeek("bye"));
+      later(2900, () => {
+        setDesk(false);
+        setPeek(null);
+      });
+    } else {
+      setDesk(true);
+      setPeek("work");
+      later(2600, () => setPeek(null));
+    }
+  };
   const labelX = MY_WINDOW.x + 1.6;
   const labelY = MY_WINDOW.y + 2.2;
 
   return (
     <figure className={className}>
       <figcaption className="label-mono mb-3 min-h-[1.4em] text-mutedText md:text-right" aria-live="off">
-        {minutes === null ? "" : caption(minutes)}
+        {minutes === null ? "" : caption(minutes, desk)}
       </figcaption>
       <div className="relative">
       <svg viewBox={`0 0 ${W} ${BASE}`} className="block w-full overflow-visible text-ink" aria-hidden>
@@ -228,13 +259,41 @@ export default function NightSkyline({ className = "" }: { className?: string })
       </svg>
       <span
         aria-hidden
-        className={`absolute -translate-y-full whitespace-nowrap pb-0.5 font-mono text-[11px] text-signal transition-opacity duration-700 ${
+        onClick={knock}
+        className={`absolute -translate-y-full cursor-pointer whitespace-nowrap pb-0.5 font-mono text-[11px] text-signal transition-opacity duration-700 ${
           myDesk ? "opacity-100" : "opacity-35"
         }`}
         style={{ left: `${((labelX + 31) / W) * 100}%`, top: `${((labelY - 21) / BASE) * 100}%` }}
       >
         my desk
       </span>
+      {/* The window is a few pixels across, so the button around it is the size of a fingertip */}
+      <button
+        type="button"
+        onClick={knock}
+        aria-label={myDesk ? "Knock on my desk window" : "Knock on my desk window (the light's off)"}
+        className="absolute size-8 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full outline-offset-0 focus-visible:outline-2 focus-visible:outline-signal"
+        style={{ left: `${((MY_WINDOW.x + 1.6) / W) * 100}%`, top: `${((MY_WINDOW.y + 2.2) / BASE) * 100}%` }}
+      />
+      <AnimatePresence>
+        {peek && (
+          <motion.div
+            key="peek"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full pb-3"
+            style={{
+              left: `${((MY_WINDOW.x + 1.6) / W) * 100}%`,
+              top: `${(MY_WINDOW.y / BASE) * 100}%`,
+              transformOrigin: "50% 100%",
+            }}
+            initial={{ opacity: 0, scale: 0.6, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 6 }}
+            transition={{ type: "spring", stiffness: 420, damping: 28 }}
+          >
+            <DeskPeek peek={peek} />
+          </motion.div>
+        )}
+      </AnimatePresence>
       </div>
     </figure>
   );
