@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { markFound } from "@/components/easter-egg/found";
 import { useRouter } from "next/navigation";
 import { navigate } from "@/components/transition/page-transition";
 
@@ -161,6 +162,7 @@ export default function NotFoundTerminal({ pathname }: { pathname: string }) {
     if (busy) return;
     const cmd = value;
     if (cmd.trim()) past.current.push(cmd);
+    if (cmd.trim()) markFound("shell"); // the first command typed counts as finding it
     cursor.current = past.current.length;
     setValue("");
     if (cmd.trim() === "clear") {

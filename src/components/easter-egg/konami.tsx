@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
+import { markFound } from "./found";
 
 /**
  * Easter egg: ↑ ↑ ↓ ↓ ← → ← → B A replays the boot log in turbo (with a few lies in it), then
@@ -54,6 +55,7 @@ export default function Konami() {
 
   const announce = useCallback((on: boolean, switchOff: () => void) => {
     if (on) {
+      markFound("konami");
       toast("CRT mode on 📺", {
         description: "↑↑↓↓←→←→BA again to switch it off.",
         action: { label: "Switch off", onClick: switchOff },

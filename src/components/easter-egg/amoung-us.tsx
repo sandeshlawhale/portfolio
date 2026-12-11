@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { markFound } from "./found";
 import { useAppContext } from "@/context/AppContext";
 
 /**
@@ -56,6 +57,7 @@ export default function AmongUsEasterEgg() {
     // Deal the twelve colours out in a shuffled order before any repeats
     if (!deck.current.length) deck.current = [...IMAGES].sort(() => Math.random() - 0.5);
     const src = deck.current.pop()!;
+    markFound("among-us");
     const id = nextId.current++;
     const w = window.innerWidth;
     const h = window.innerHeight;

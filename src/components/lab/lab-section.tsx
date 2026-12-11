@@ -2,6 +2,7 @@ import { MyData } from "@/constants/data";
 import SectionHead from "@/components/home/section-head";
 import LabLeetCode from "./lab-leetcode";
 import { LabCopy } from "./lab-card";
+import LabEggs from "./lab-eggs";
 
 const PROMPT = "sandesh@portfolio:~$";
 const LS = ["fithub", "smartinvoice", "interview-prep", "walllist", "trueno-wheels"];
@@ -9,11 +10,6 @@ const LS = ["fithub", "smartinvoice", "interview-prep", "walllist", "trueno-whee
 /** Cards that are on their way: shown now so the Lab has room for them, linked once they ship. */
 const SOON = [
   { tag: "Coming soon", title: "Sketchbook", text: "Pages from my sketchbook. The hand behind the code." },
-  {
-    tag: "Classified",
-    title: "Among Us",
-    text: "There's an impostor somewhere on this page. Try clicking my portrait a few times.",
-  },
   { tag: "Coming soon", title: "Notes", text: "Short write-ups on what I learn building with LLMs." },
 ];
 
@@ -55,14 +51,21 @@ export default function LabSection() {
           <LabLeetCode />
         </div>
 
-        {SOON.map((card) => (
-          <div key={card.title} className="md:col-span-4">
-            <div className="lab-card">
-              <span className="label-mono text-mutedText">{card.tag}</span>
-              <LabCopy title={card.title} text={card.text} />
+        {/* The easter egg tracker sits between the two cards still on their way */}
+        {[SOON[0], "eggs" as const, SOON[1]].map((card) =>
+          card === "eggs" ? (
+            <div key="eggs" className="md:col-span-4">
+              <LabEggs />
             </div>
-          </div>
-        ))}
+          ) : (
+            <div key={card.title} className="md:col-span-4">
+              <div className="lab-card">
+                <span className="label-mono text-mutedText">{card.tag}</span>
+                <LabCopy title={card.title} text={card.text} />
+              </div>
+            </div>
+          )
+        )}
       </div>
     </section>
   );

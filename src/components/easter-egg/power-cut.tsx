@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
+import { markFound } from "./found";
 import { POWER_CUT_EVENT } from "./events";
 
 /**
@@ -163,6 +164,7 @@ export default function PowerCut() {
         setTimeout(() => {
           setPhase(null);
           timers.current = [];
+          markFound("power-cut"); // once the lights are back, so the toast isn't lost in the dark
         }, END),
       ];
     };
