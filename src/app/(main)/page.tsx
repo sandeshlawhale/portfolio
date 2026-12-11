@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/utils/seo";
 import HeroSection from "@/components/home/hero-section";
 import NowSection from "@/components/home/now-section";
 import WorkIndex from "@/components/home/work-index";
@@ -11,9 +12,13 @@ import PageReady from "@/components/home/page-ready";
 import Footer from "@/components/footer/footer";
 import { getFeaturedProjects, getTestimonials, getWorks, toSummary } from "@/lib/data";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Sandesh Lawhale | Full-Stack Developer",
+  absoluteTitle: true,
+  description:
+    "Sandesh Lawhale is a full-stack developer in Nagpur, India, building web apps with Next.js, TypeScript and Node.js, lately with LLMs and automation built in.",
+  path: "/",
+});
 
 // Rebuild the page in the background at most once a minute, so admin edits show up quickly
 export const revalidate = 60;

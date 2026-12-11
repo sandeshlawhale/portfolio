@@ -152,7 +152,7 @@ export default function HeroSection() {
         >
           <Image
             src={HeroPhoto}
-            alt=""
+            alt="Sandesh Lawhale sitting on a railing above a lake and green hills"
             priority
             sizes="(min-width: 768px) 40vw, 100vw"
             placeholder="blur"

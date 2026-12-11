@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPublishedProjects } from "@/lib/data";
 import { projectSlug } from "@/utils/slug";
-
-const BASE_URL = "https://sandeshlawhale.vercel.app";
+import { SITE_URL as BASE_URL } from "@/utils/seo";
 
 export const revalidate = 3600;
 

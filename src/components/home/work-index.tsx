@@ -134,7 +134,7 @@ export default function WorkIndex({
                   <span className="relative col-span-full block aspect-[16/10] overflow-hidden rounded-[10px] bg-surface md:hidden">
                     <Image
                       src={imageOf(p)}
-                      alt=""
+                      alt={`${p.name} screenshot`}
                       fill
                       sizes="100vw"
                       className="object-cover object-top"

@@ -7,14 +7,17 @@ import WorkIndex from "@/components/home/work-index";
 import Footer from "@/components/footer/footer";
 import PageReady from "@/components/home/page-ready";
 import PageHead from "@/components/page/page-head";
+import JsonLd from "@/components/seo/json-ld";
+import { PERSON_ID, WEBSITE_ID, absoluteUrl, breadcrumbs, pageMetadata } from "@/utils/seo";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Projects",
-  description: "Case studies of web apps, AI products and mobile apps built by Sandesh Lawhale.",
-  alternates: { canonical: "/projects" },
-};
+  description:
+    "Case studies of web apps, AI products and mobile apps built by Sandesh Lawhale, each with the problem, the build and what shipped.",
+  path: "/projects",
+});
 
 type Props = { searchParams: Promise<{ id?: string }> };
 
@@ -29,6 +32,33 @@ export default async function ProjectsPage({ searchParams }: Props) {
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@graph": [
+            {
+              "@type": "CollectionPage",
+              "@id": `${absoluteUrl("/projects")}#page`,
+              url: absoluteUrl("/projects"),
+              name: "Projects by Sandesh Lawhale",
+              isPartOf: { "@id": WEBSITE_ID },
+              about: { "@id": PERSON_ID },
+              mainEntity: {
+                "@type": "ItemList",
+                itemListElement: projects.map((p, i) => ({
+                  "@type": "ListItem",
+                  position: i + 1,
+                  name: p.name,
+                  url: absoluteUrl(`/projects/${projectSlug(p)}`),
+                })),
+              },
+            },
+            breadcrumbs([
+              { name: "Home", path: "/" },
+              { name: "Projects", path: "/projects" },
+            ]),
+          ],
+        }}
+      />
       <PageReady />
       <div className="w-full">
         <PageHead

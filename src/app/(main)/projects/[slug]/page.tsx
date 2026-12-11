@@ -11,6 +11,8 @@ import RichText, { hasText } from "@/components/case-study/rich-text";
 import Quote from "@/components/case-study/quote";
 import NextProject from "@/components/case-study/next-project";
 import GallerySlider from "@/components/case-study/gallery-slider";
+import JsonLd from "@/components/seo/json-ld";
+import { PERSON_ID, WEBSITE_ID, absoluteUrl, breadcrumbs, pageMetadata } from "@/utils/seo";
 
 export const revalidate = 60;
 
@@ -27,15 +29,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!cs) notFound(); // the root not-found page supplies the title
 
   const { project } = cs;
-  const canonical = `/projects/${projectSlug(project)}`;
-  const description = project.shortDescription || `${project.name}, a project by Sandesh Lawhale.`;
-  return {
+  return pageMetadata({
     title: `${project.name} · Case study`,
-    description,
-    alternates: { canonical },
-    openGraph: { type: "article", title: `${project.name} · Case study`, description, url: canonical },
-    twitter: { card: "summary_large_image", title: project.name, description },
-  };
+    description: project.shortDescription || `${project.name}, a project by Sandesh Lawhale.`,
+    path: `/projects/${projectSlug(project)}`,
+    type: "article",
+    modifiedTime: project.updatedAt,
+    ownImage: true,
+  });
 }
 
 /** Vertical padding shared by every block on a case study page */
@@ -126,8 +127,38 @@ export default async function CaseStudyPage({ params }: Props) {
   // One Overview, written and split up however you like in the admin panel's description
   const chapters: [string, string | undefined][] = [["Overview", project.description]];
 
+  const url = absoluteUrl(`/projects/${projectSlug(project)}`);
+  const cover = typeof project.image === "string" ? project.image : undefined;
+
   return (
     <>
+      <JsonLd
+        data={{
+          "@graph": [
+            {
+              "@type": "CreativeWork",
+              "@id": `${url}#work`,
+              url,
+              name: project.name,
+              headline: `${project.name} · Case study`,
+              description: project.shortDescription || undefined,
+              ...(project.category && { genre: project.category }),
+              ...(project.techStack.length > 0 && { keywords: project.techStack.join(", ") }),
+              ...(cover && { image: cover }),
+              ...(project.createdAt && { dateCreated: project.createdAt }),
+              ...(project.updatedAt && { dateModified: project.updatedAt }),
+              author: { "@id": PERSON_ID },
+              creator: { "@id": PERSON_ID },
+              isPartOf: { "@id": WEBSITE_ID },
+            },
+            breadcrumbs([
+              { name: "Home", path: "/" },
+              { name: "Projects", path: "/projects" },
+              { name: project.name, path: `/projects/${projectSlug(project)}` },
+            ]),
+          ],
+        }}
+      />
       <PageReady />
       <article className="w-full">
         {/* Only what the animated header needs is sent to the browser */}
