@@ -211,7 +211,7 @@ export default function NotFoundTerminal({ pathname }: { pathname: string }) {
       onClick={() => {
         if (!window.getSelection()?.toString()) input.current?.focus({ preventScroll: true });
       }}
-      className="max-h-[min(46svh,380px)] max-w-full cursor-text overflow-y-auto rounded-xl border border-line bg-surface p-5 font-mono text-[clamp(13px,1.2vw,15px)] leading-relaxed"
+      className="h-full w-full cursor-text overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-5 font-mono text-[clamp(13px,1.2vw,15px)] leading-relaxed"
     >
       <div aria-live="polite" aria-relevant="additions">
         {lines.map((l, i) =>
