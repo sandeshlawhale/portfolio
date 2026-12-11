@@ -1,283 +1,281 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { markFound } from "./found";
 import { POWER_CUT_EVENT } from "./events";
 
 /**
- * Easter egg: flip the day/night shift ten times in a few seconds and the breaker trips.
- * The screen goes dark (my desk stays lit, it's on the inverter), then someone pull-starts the
- * generator: it sputters twice, catches on the third pull, the mains needle climbs to 230 V and the
- * lights come back. Plays start to finish; clicks and keys can't cut it short.
+ * Easter egg: flip the day/night switch ten times in a few seconds and the breaker trips.
+ * The lights flicker and die, and the pointer becomes a torch: its beam is the only light on the
+ * page. Once it's fully dark, a fuse box hangs somewhere new, in view and a little way from the
+ * pointer, with its lever down. After 30 seconds unfound, a small red light on it starts blinking;
+ * after 45, a line of text says so.
+ * Find it, flip the lever, and the power comes back. On a phone the torch follows your finger;
+ * with a keyboard, tabbing to the fuse box swings the torch onto it.
+ *
+ * Nothing else ends it: clicks elsewhere and keys can't skip the hunt.
  */
 
-type Phase = "dark" | "pull1" | "pull2" | "pull3" | "running" | "restored";
+type Phase = "trip" | "dark" | "restoring";
 
-// [ms after the trip, phase]
-const TIMELINE: [number, Phase][] = [
-  [0, "dark"],
-  [1500, "pull1"],
-  [2500, "pull2"],
-  [3500, "pull3"],
-  [3900, "running"],
-  [5900, "restored"],
-];
-const END = 6500; // ms: the curtain lifts
+const TRIP_MS = 900; // the flicker before the dark
+const RESTORE_MS = 900; // the lights stuttering back on
+// Nudges, if the box still hasn't been found: first its red light starts blinking, later a line of text
+const LED_MS = 30000;
+const HINT_MS = 45000;
+const BOX = { w: 76, h: 100 };
 
-const ORDER: Phase[] = ["dark", "pull1", "pull2", "pull3", "running", "restored"];
+// Where the pointer was last seen (the theme switch, usually, as the breaker trips)
+const pointer = { x: -1, y: -1 };
 
-// The log, line by line: [the phase it appears in, status, text]
-const LOG: [Phase, string, string][] = [
-  ["dark", "FAIL", "mains.target: breaker tripped (someone flipped the shift 10 times)"],
-  ["dark", " OK ", "desk.service: running on inverter, obviously"],
-  ["pull1", "FAIL", "generator.service: pull 1/3… sputtered"],
-  ["pull2", "FAIL", "generator.service: pull 2/3… coughed, gave up"],
-  ["pull3", " .. ", "generator.service: pull 3/3…"],
-  ["running", " OK ", "generator.service: VROOM"],
-  ["restored", " OK ", "Reached lights.target. Please flip responsibly."],
-];
-
-const reached = (now: Phase, p: Phase) => ORDER.indexOf(now) >= ORDER.indexOf(p);
-
-/** A line drawing of a pull-start generator, in the skyline's style. */
-function Generator({ phase, reduce }: { phase: Phase; reduce: boolean }) {
-  const running = reached(phase, "running");
-  const pulling = phase === "pull1" || phase === "pull2" || phase === "pull3";
-  const sputter = phase === "pull1" || phase === "pull2";
-
-  return (
-    <motion.svg
-      viewBox="0 0 200 130"
-      className="w-[min(78vw,340px)] overflow-visible text-white"
-      aria-hidden
-      // Idle: still. Sputtering: a couple of jolts. Running: a steady rattle.
-      animate={
-        reduce
-          ? undefined
-          : running
-            ? { x: [0, -1.2, 1.2, -0.8, 0], y: [0, 0.8, -0.6, 0.4, 0] }
-            : sputter
-              ? { x: [0, -3, 3, -2, 0], rotate: [0, -1.5, 1.5, 0] }
-              : { x: 0, y: 0, rotate: 0 }
-      }
-      transition={running ? { duration: 0.12, repeat: Infinity } : { duration: 0.35, delay: 0.25 }}
-    >
-      <g fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-        {/* frame and handle */}
-        <path d="M34 46 L34 32 L150 32 L150 46" />
-        <rect x={26} y={46} width={132} height={56} rx={5} />
-        <path d="M70 32 L70 24 L84 24 L84 32" />
-        {/* wheels */}
-        <circle cx={44} cy={110} r={10} />
-        <circle cx={140} cy={110} r={10} />
-        {/* panel: the socket, and a lamp that lights when it runs */}
-        <rect x={104} y={58} width={42} height={32} rx={3} />
-        <path d="M116 70 L116 76 M124 70 L124 76" />
-        <circle cx={137} cy={66} r={3} className={running ? "fill-signal stroke-signal" : ""} />
-        {/* flywheel: spins when running */}
-        <circle cx={66} cy={74} r={16} />
-        <motion.g
-          animate={running && !reduce ? { rotate: 360 } : sputter && !reduce ? { rotate: [0, 120, 90] } : { rotate: 0 }}
-          transition={running ? { duration: 0.35, repeat: Infinity, ease: "linear" } : { duration: 0.5 }}
-          style={{ transformBox: "view-box", transformOrigin: "66px 74px" }}
-        >
-          <path d="M66 62 L66 86 M54 74 L78 74 M57.5 65.5 L74.5 82.5 M74.5 65.5 L57.5 82.5" strokeWidth={1.1} />
-        </motion.g>
-        {/* exhaust */}
-        <path d="M158 56 L172 56 L172 42" />
-      </g>
-
-      {/* the pull cord: yanked out to the left on each pull */}
-      <motion.g
-        key={phase}
-        initial={{ x: 0 }}
-        animate={pulling && !reduce ? { x: [0, -70, 0] } : { x: 0 }}
-        transition={{ duration: 0.55, ease: [0.2, 0.8, 0.3, 1] }}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.6}
-        strokeLinecap="round"
-      >
-        <path d="M50 74 L18 74" strokeDasharray="2 3" />
-        <path d="M18 66 L18 82" strokeWidth={3} className="text-signal" stroke="currentColor" />
-      </motion.g>
-
-      {/* smoke: a sad puff when it sputters, a steady stream when it runs */}
-      {!reduce &&
-        (sputter ? [0, 1] : running ? [0, 1, 2, 3] : []).map((i) => (
-          <motion.circle
-            key={`${phase}-${i}`}
-            cx={172}
-            cy={38}
-            r={sputter ? 6 : 4}
-            fill="currentColor"
-            initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
-            animate={{ opacity: [0, 0.35, 0], x: [0, 10 + i * 4], y: [0, -26 - i * 4], scale: [0.4, 1.6] }}
-            transition={{
-              duration: sputter ? 0.9 : 1.1,
-              delay: (sputter ? 0.3 : 0) + i * (sputter ? 0.18 : 0.28),
-              repeat: running ? Infinity : 0,
-              ease: "easeOut",
-            }}
-          />
-        ))}
-
-      {/* comic sound effects */}
-      <AnimatePresence>
-        {(sputter || phase === "running") && (
-          <motion.text
-            key={phase}
-            x={sputter ? 178 : 168}
-            y={sputter ? 22 : 16}
-            textAnchor="middle"
-            className="fill-signal font-display-condensed uppercase"
-            fontSize={sputter ? 15 : 22}
-            fontWeight={800}
-            initial={{ scale: 0, rotate: -10, opacity: 0 }}
-            animate={{ scale: [0, 1.3, 1], rotate: [-10, 6, -3], opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.15 } }}
-            transition={{ duration: 0.35, delay: sputter ? 0.25 : 0 }}
-            style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
-          >
-            {phase === "pull1" ? "putt…" : phase === "pull2" ? "pff-pff…" : "VROOM!"}
-          </motion.text>
-        )}
-      </AnimatePresence>
-    </motion.svg>
-  );
+/**
+ * A new spot every time, on the part of the page in view: a little way from the pointer, so the
+ * torch doesn't land on the box straight away, but never across the whole screen from it.
+ */
+function pickSpot(px: number, py: number) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const m = 24;
+  const top = 84; // clear of the top bar and the "find the fuse box" line
+  const near = Math.max(190, Math.min(vw, vh) * 0.3); // beyond the beam's reach
+  const far = near * 2.2;
+  let best = { x: m, y: top, d: 0 };
+  for (let i = 0; i < 80; i++) {
+    const x = m + Math.random() * Math.max(0, vw - BOX.w - 2 * m);
+    const y = top + Math.random() * Math.max(0, vh - BOX.h - top - m);
+    const d = Math.hypot(x + BOX.w / 2 - px, y + BOX.h / 2 - py);
+    if (d >= near && d <= far) return { x, y };
+    if (d > best.d) best = { x, y, d }; // a small screen may have no spot in range: take the farthest
+  }
+  return { x: best.x, y: best.y };
 }
+
+// The darkness: black everywhere but a soft, warm circle of torchlight
+const BEAM =
+  "radial-gradient(circle var(--r) at var(--x) var(--y), rgb(255 210 150 / 0.06) 0%, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.55) 72%, rgb(0 0 0 / 0.995) 100%)";
 
 export default function PowerCut() {
   const [phase, setPhase] = useState<Phase | null>(null);
+  const [spot, setSpot] = useState({ x: 0, y: 0 });
+  const [flipped, setFlipped] = useState(false);
+  const [hint, setHint] = useState(0); // 0 none, 1 the light blinks, 2 and a line of text
   const reduce = !!useReducedMotion();
+  const dark = useRef<HTMLDivElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const volts = useRef<HTMLSpanElement>(null);
+  const playing = useRef(false);
 
+  const later = (ms: number, fn: () => void) =>
+    timers.current.push(setTimeout(fn, ms));
+
+  // The breaker trips
   useEffect(() => {
-    const trip = () => {
-      if (timers.current.length) return; // already playing
-      toast.dismiss(); // nothing glows in a power cut but my desk
-      timers.current = [
-        ...TIMELINE.map(([at, p]) => setTimeout(() => setPhase(p), at)),
-        setTimeout(() => {
-          setPhase(null);
-          timers.current = [];
-          markFound("power-cut"); // once the lights are back, so the toast isn't lost in the dark
-        }, END),
-      ];
-    };
-    window.addEventListener(POWER_CUT_EVENT, trip);
     const t = timers;
+    const trip = () => {
+      if (playing.current) return;
+      playing.current = true;
+      toast.dismiss(); // nothing glows in a power cut
+      if (pointer.x < 0)
+        Object.assign(pointer, {
+          x: window.innerWidth / 2,
+          y: window.innerHeight / 2,
+        });
+      setSpot(pickSpot(pointer.x, pointer.y));
+      setFlipped(false);
+      setHint(0);
+      setPhase("trip");
+      t.current.push(setTimeout(() => setPhase("dark"), TRIP_MS));
+      t.current.push(setTimeout(() => setHint(1), TRIP_MS + LED_MS));
+      t.current.push(setTimeout(() => setHint(2), TRIP_MS + HINT_MS));
+    };
+    const track = (e: PointerEvent) =>
+      Object.assign(pointer, { x: e.clientX, y: e.clientY });
+    window.addEventListener(POWER_CUT_EVENT, trip);
+    window.addEventListener("pointermove", track, { passive: true });
+    window.addEventListener("pointerdown", track, { passive: true });
     return () => {
       window.removeEventListener(POWER_CUT_EVENT, trip);
+      window.removeEventListener("pointermove", track);
+      window.removeEventListener("pointerdown", track);
       t.current.forEach(clearTimeout);
     };
   }, []);
 
-  // The mains needle: 0 V until the generator catches, then up to 230 V (Indian mains)
-  const running = !!phase && reached(phase, "running");
+  // The torch: the beam follows the pointer (a finger on touch), written straight to CSS variables
+  const on = phase !== null;
   useEffect(() => {
-    if (!volts.current) return;
-    if (!running) {
-      volts.current.textContent = "000";
-      return;
-    }
-    const el = volts.current;
-    const controls = animate(0, 230, {
-      duration: reduce ? 0 : 1.6,
-      ease: [0.3, 0, 0.2, 1],
-      onUpdate: (v) => (el.textContent = String(Math.round(v)).padStart(3, "0")),
-    });
-    return () => controls.stop();
-  }, [running, reduce]);
+    const el = dark.current;
+    if (!on || !el) return;
+    const aim = (x: number, y: number) => {
+      el.style.setProperty("--x", `${x}px`);
+      el.style.setProperty("--y", `${y}px`);
+    };
+    aim(pointer.x, pointer.y); // the torch comes on where the pointer is
+    const onMove = (e: PointerEvent) => aim(e.clientX, e.clientY);
+    const onFocus = (e: FocusEvent) => {
+      // Tabbing onto the fuse box points the torch at it, so keyboard users can see what they found
+      const box = (e.target as HTMLElement | null)?.closest?.(
+        "[data-fuse-box]",
+      );
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      aim(r.left + r.width / 2, r.top + r.height / 2);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onMove, { passive: true });
+    window.addEventListener("focusin", onFocus);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      window.removeEventListener("focusin", onFocus);
+    };
+  }, [on]);
 
-  const lines = phase ? LOG.filter(([p]) => reached(phase, p)) : [];
+  const flip = () => {
+    if (phase !== "dark" || flipped) return;
+    setFlipped(true);
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    later(350, () => setPhase("restoring"));
+    later(350 + RESTORE_MS, () => {
+      setPhase(null);
+      playing.current = false;
+      if (!markFound("power-cut"))
+        toast("Power's back ⚡", {
+          description: "Maybe go easy on that switch.",
+        });
+    });
+  };
+
+  const flicker =
+    phase === "trip"
+      ? reduce
+        ? 1
+        : [0, 1, 0.15, 1, 0.5, 1]
+      : phase === "restoring"
+        ? reduce
+          ? 0
+          : [1, 0.2, 0.9, 0.1, 0.6, 0]
+        : 1;
 
   return (
     <AnimatePresence>
       {phase && (
         <motion.div
           key="power-cut"
-          role="status"
-          aria-live="polite"
-          aria-label="Power cut. The generator is starting."
-          // Holds every click and key press until the lights are back
-          onPointerDown={(e) => e.preventDefault()}
-          className="fixed inset-0 z-[9999] flex select-none flex-col justify-between overflow-hidden bg-[#060606] px-gutter py-[clamp(20px,4vw,48px)] text-white"
-          initial={{ opacity: 0 }}
-          // A dying-bulb flicker on the way in
-          animate={{ opacity: reduce ? 1 : [0, 1, 0.25, 1, 0.6, 1] }}
-          transition={{ duration: reduce ? 0.2 : 0.45, times: reduce ? undefined : [0, 0.15, 0.3, 0.5, 0.7, 1] }}
-          // The lights come back the way the boot screen leaves: the curtain lifts
-          exit={{ clipPath: "inset(0% 0% 100% 0%)", transition: { duration: 0.7, ease: [0.76, 0, 0.24, 1] } }}
+          exit={{ opacity: 0, transition: { duration: 0.2 } }}
         >
-          <div className="label-mono flex items-center justify-between text-white/50">
-            <span className="flex items-center gap-2">
-              <motion.span
-                className={phase === "restored" ? "text-signal" : "text-white/70"}
-                animate={!running && !reduce ? { opacity: [1, 0.2, 1] } : { opacity: 1 }}
-                transition={{ duration: 0.9, repeat: running ? 0 : Infinity }}
-              >
-                ⚡
-              </motion.span>
-              {phase === "restored" ? "Power restored" : running ? "On generator" : "Power cut"}
-            </span>
-            <span className="flex items-center gap-2">
-              my desk
-              {/* the one window still lit */}
-              <span className="inline-block h-4 w-3 rounded-[2px] bg-signal shadow-[0_0_14px_3px_var(--signal)]" />
-            </span>
-          </div>
+          <p className="sr-only" role="status">
+            Power cut. Find the fuse box and flip its lever to bring the lights
+            back. Tab reaches it.
+          </p>
 
-          <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
-            <ol className="order-2 font-mono text-[clamp(11px,1.05vw,14px)] leading-[1.9] text-white/80 md:order-1" aria-hidden>
-              {lines.map(([p, status, text], i) => (
-                <motion.li
-                  key={`${p}-${i}`}
-                  className="flex gap-3"
-                  initial={{ opacity: 0, x: -6 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <span className="w-[6ch] shrink-0 text-white/40">
-                    [
-                    <span className={status === "FAIL" ? "text-red-400" : status === " OK " ? "text-signal" : "text-white/70"}>
-                      {status}
-                    </span>
-                    ]
-                  </span>
-                  <span className="min-w-0">{text}</span>
-                </motion.li>
-              ))}
-              {phase !== "restored" && (
-                <li className="flex gap-3">
-                  <span className="w-[6ch] shrink-0" />
-                  <span className="inline-block h-[1.1em] w-[0.6em] translate-y-[0.2em] animate-pulse bg-white/80" />
-                </li>
-              )}
-            </ol>
-            <div className="order-1 flex justify-center md:order-2">
-              <Generator phase={phase} reduce={reduce} />
-            </div>
-          </div>
-
-          <div className="flex items-end justify-between gap-6">
-            <span className="label-mono text-white/50">
-              {phase === "dark" ? "Someone get the generator…" : running ? "systemctl start lights" : "Pull harder"}
-            </span>
-            <span
-              className={`flex items-baseline font-display-condensed font-bold leading-[0.8] tabular-nums transition-colors duration-500 ${
-                running ? "text-signal" : "text-white/20"
-              }`}
+          {/* The fuse box, under the darkness: only the torch shows it */}
+          {/* Only once it's fully dark, so it can't be spotted during the flicker */}
+          {phase !== "trip" && (
+            <button
+              type="button"
+              data-fuse-box
+              onClick={flip}
+              aria-label={
+                flipped
+                  ? "Fuse box: power restored"
+                  : "Fuse box: flip the lever to restore power"
+              }
+              className="fixed z-[9990] cursor-pointer rounded-[10px] border border-white/15 bg-[#2a2b30] p-2 text-left shadow-[0_6px_18px_rgb(0_0_0/0.5)] outline-none focus-visible:ring-2 focus-visible:ring-signal"
+              style={{ left: spot.x, top: spot.y, width: BOX.w, height: BOX.h }}
             >
-              <span ref={volts} className="text-[clamp(80px,17vw,280px)]">
-                000
+              <span
+                aria-hidden
+                className="block h-2.5 rounded-sm"
+                style={{
+                  background:
+                    "repeating-linear-gradient(135deg, #f5c400 0 6px, #111 6px 12px)",
+                }}
+              />
+              <span
+                aria-hidden
+                className="mt-1.5 block text-center font-mono text-[9px] tracking-[0.2em] text-white/60"
+              >
+                MAIN
               </span>
-              <span className="text-[clamp(32px,6vw,96px)]">V</span>
-            </span>
-          </div>
+              {/* the lever in its slot: down is off */}
+              <span
+                aria-hidden
+                className="absolute bottom-3 left-1/2 h-[46px] w-3.5 -translate-x-1/2 rounded-full bg-black/70"
+              >
+                <motion.span
+                  className="absolute left-1/2 h-4 w-7 -translate-x-1/2 rounded-[5px] border border-white/30 bg-[#d8d8d8]"
+                  initial={false}
+                  animate={{ top: flipped ? 2 : 28 }}
+                  transition={{ type: "spring", stiffness: 700, damping: 22 }}
+                />
+              </span>
+              <span
+                aria-hidden
+                className="absolute bottom-2 right-2 font-mono text-[7px] text-white/40"
+              >
+                {flipped ? "ON" : "OFF"}
+              </span>
+            </button>
+          )}
+
+          {/* The dark, with the torch's hole in it. Takes no clicks: they reach the page and the box */}
+          <motion.div
+            ref={dark}
+            aria-hidden
+            className="pointer-events-none fixed inset-0 z-[9991]"
+            style={
+              {
+                "--r": "clamp(120px, 16vmin, 180px)",
+                "--x": `${pointer.x}px`,
+                "--y": `${pointer.y}px`,
+                background: BEAM,
+              } as React.CSSProperties
+            }
+            initial={{ opacity: 0 }}
+            animate={{ opacity: flicker }}
+            transition={{
+              duration: (phase === "restoring" ? RESTORE_MS : TRIP_MS) / 1000,
+              ease: "linear",
+            }}
+          />
+
+          {/* Over the dark: the box's little red light, and what to do */}
+          {hint >= 1 && phase === "dark" && !flipped && (
+            <span
+              aria-hidden
+              className="pointer-events-none fixed z-[9992] size-1.5 animate-[fuse-led_1.4s_steps(1)_infinite] rounded-full bg-red-500 shadow-[0_0_8px_2px_rgb(239_68_68/0.7)]"
+              style={{ left: spot.x + BOX.w - 14, top: spot.y + 22 }}
+            />
+          )}
+          <AnimatePresence>
+            {phase === "dark" && !flipped && (
+              <motion.p
+                key="what-now"
+                aria-hidden
+                className="pointer-events-none fixed inset-x-0 top-6 z-[9992] text-center font-mono text-[12px] tracking-[0.15em] text-white/45"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                ⚡ POWER CUT · FIND THE FUSE BOX
+              </motion.p>
+            )}
+            {hint >= 2 && phase === "dark" && !flipped && (
+              <motion.p
+                key="hint"
+                aria-hidden
+                className="pointer-events-none fixed inset-x-0 bottom-8 z-[9992] text-center font-mono text-[12px] text-white/45"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+              >
+                psst. something&apos;s blinking.
+              </motion.p>
+            )}
+          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>

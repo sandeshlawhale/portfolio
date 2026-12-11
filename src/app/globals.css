@@ -434,6 +434,12 @@ html[data-desk-zoom] svg[data-skyline] {
   opacity: 0;
 }
 
+/* Easter egg (power cut): the blinking red light on the fuse box */
+@keyframes fuse-led {
+  0% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
 /* Easter egg (Konami code): the site on a CRT monitor. Scanlines and a vignette in a layer above
    everything that takes no clicks, a slight flicker, and red/cyan fringes on the text. */
 html[data-crt]::after {

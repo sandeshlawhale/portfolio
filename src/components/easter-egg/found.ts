@@ -46,7 +46,7 @@ export const EGGS: { id: EggId; name: string; hints: string[] }[] = [
     hints: [
       "The lights here can only take so much.",
       "Someone keeps playing with the day and night switch. Go faster.",
-      "Flip the theme toggle about ten times, quickly.",
+      "Flip the theme toggle about ten times, quickly. Then find the fuse box in the dark.",
     ],
   },
 ];
@@ -73,10 +73,10 @@ const parse = (raw: string): EggId[] => {
   }
 };
 
-/** Records a find (once per egg) and celebrates it with a toast. */
-export function markFound(id: EggId) {
+/** Records a find (once per egg) and celebrates it with a toast. True if this was a new find. */
+export function markFound(id: EggId): boolean {
   const found = parse(read());
-  if (found.includes(id)) return;
+  if (found.includes(id)) return false;
   found.push(id);
   try {
     localStorage.setItem(KEY, JSON.stringify(found));
@@ -89,6 +89,7 @@ export function markFound(id: EggId) {
         ? `${egg.name}. That's all of them. Nicely done.`
         : egg.name,
   });
+  return true;
 }
 
 const subscribe = (cb: () => void) => {
