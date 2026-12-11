@@ -1,5 +1,3 @@
-import WordleClone from "../../public/assets/wordle-clone.png";
-
 const MyData = {
   name: "Sandesh Lawhale",
   sidename: "Unknown Legend ",
@@ -113,39 +111,6 @@ const TechStack = {
   ],
 };
 
-const MyGames = [
-  {
-    name: "Wordle Clone",
-    slug: "wordle-clone",
-    img: WordleClone,
-    git: "https://github.com/sandeshlawhale/wordle-clone",
-    demo: "https://wordleclonebysandesh.netlify.app/",
-    shortDescription:
-      "A React-based Wordle game clone with custom improvements, built for learning and fun.",
-    timeline: "Feb 2024 – Mar 2024",
-    role: "Frontend Developer",
-    outcome:
-      "Successfully implemented a Wordle-like game using React with custom keyboard input, routing, and improved UI.",
-    detail: [
-      {
-        desc: "Developed the game from scratch using React.js, focusing on implementing the core gameplay mechanics. This includes the logic for word guessing, providing dynamic feedback with color highlights based on the accuracy of each guess, and enforcing the attempt limit to enhance the challenge and excitement of the game.",
-      },
-      {
-        desc: "Designed and integrated a fully custom virtual keyboard to improve user interaction within the game. In addition to the virtual keyboard, I ensured seamless compatibility with physical keyboard inputs, allowing players to use whichever method they prefer for typing their guesses.",
-      },
-      {
-        desc: "In addition to the core game mechanics, I enhanced the original tutorial version by introducing multiple pages, such as a home page, game page, and a results page. I also significantly improved the user interface, making it more visually appealing and user-friendly, incorporating smooth animations and interactive elements to engage users.",
-      },
-      {
-        desc: "Throughout the development process, I gained valuable hands-on experience in React's state management, particularly with `useState` and `useEffect`, which were essential for handling game state and user input. I also worked with conditional rendering to display different UI elements based on game progress, and implemented event handlers to manage user interactions efficiently.",
-      },
-      {
-        desc: "Once the game was fully developed, I deployed the final version to Netlify for public access. This deployment made it easy for anyone to play the game online and provided a stable, live environment for users to enjoy. You can try out the game yourself by visiting the following link: [Play the Game](https://wordleclonebysandesh.netlify.app).",
-      },
-    ],
-  },
-];
-
 const Experience = [
   {
     id: "exp-1",
@@ -185,4 +150,4 @@ const Experience = [
 ];
 
 
-export { MyData, NavLinks, HomeLink, SectionLinks, TechStack, MyGames, Experience };
+export { MyData, NavLinks, HomeLink, SectionLinks, TechStack, Experience };
