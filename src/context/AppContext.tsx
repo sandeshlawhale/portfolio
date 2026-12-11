@@ -55,14 +55,10 @@ export const AppContextProvider = ({
 
   // function to set amoung us
   const [amongUsCount, setAmongUsCount] = useState(0);
-  const increaseAmongUsCount = () => {
-    if (amongUsCount === 6) {
-      return;
-    }
-    setAmongUsCount((prev) => prev + 1);
-  };
+  // Every sixth click sends a crewmate in; the easter egg takes six off the count when it does
+  const increaseAmongUsCount = () => setAmongUsCount((prev) => prev + 1);
   const resetAmongUsCount = () => {
-    setAmongUsCount(0);
+    setAmongUsCount((prev) => Math.max(0, prev - 6));
   };
 
   // to open the command line in page

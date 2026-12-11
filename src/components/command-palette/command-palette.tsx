@@ -158,9 +158,12 @@ export default function CommandPalette() {
     return () => lenis.destroy();
   }, [isOpen]);
 
-  // Among Us easter egg: type "among us"
+  // Among Us easter egg: typing "among us" sends a crewmate floating in (once per time it's typed)
+  const typedAmongUs = useRef(false);
   useEffect(() => {
-    setAmongUsCount(query.toLowerCase().includes("among us") ? 6 : 0);
+    const hit = query.toLowerCase().includes("among us");
+    if (hit && !typedAmongUs.current) setAmongUsCount((c) => c + 6);
+    typedAmongUs.current = hit;
   }, [query, setAmongUsCount]);
 
   useEffect(() => setActive(0), [query]);
