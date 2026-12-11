@@ -15,16 +15,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/testimonials", priority: 0.6 },
   ];
 
+  // No lastModified here: these pages have no real edit date, and a date that is always "now"
+  // teaches Google to ignore the sitemap's dates, including the real ones on the case studies.
   const pages: MetadataRoute.Sitemap = routes.map(({ path, priority }) => ({
     url: `${BASE_URL}${path}`,
-    lastModified: new Date(),
     changeFrequency: "monthly",
     priority,
   }));
 
   const caseStudies: MetadataRoute.Sitemap = (await getPublishedProjects()).map((p) => ({
     url: `${BASE_URL}/projects/${projectSlug(p)}`,
-    lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
+    ...(p.updatedAt && { lastModified: new Date(p.updatedAt) }),
     changeFrequency: "monthly",
     priority: 0.8,
   }));

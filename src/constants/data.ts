@@ -146,83 +146,6 @@ const MyGames = [
   },
 ];
 
-const Stack = {
-  software: [
-    {
-      title: "Next.js",
-      image: "../assets/svg/nextjs.svg",
-      desc: "FW",
-      key: "n",
-    },
-    {
-      title: "React.js",
-      image: "/assets/svg/reactjs.png",
-      desc: "Library",
-      key: "r",
-    },
-    {
-      title: "Tailwind",
-      image: "../assets/svg/tailwindcss.svg",
-      desc: "Styling",
-      key: "t",
-    },
-    {
-      title: "Node.js",
-      image: "../assets/svg/node.svg",
-      desc: "Runtime",
-      key: "n",
-    },
-    {
-      title: "Express.js",
-      image: "../assets/svg/express.svg",
-      desc: "Backend",
-      key: "e",
-    },
-    {
-      title: "MongoDB",
-      image: "../assets/svg/mongodb.svg",
-      desc: "Database",
-      key: "d",
-    },
-    {
-      title: "VS Code",
-      image: "../assets/svg/vsc.svg",
-      desc: "Editor",
-      key: "v",
-    },
-    {
-      title: "Arc",
-      image: "../assets/svg/arc.svg",
-      desc: "Browser",
-      key: "a",
-    },
-    {
-      title: "Postman",
-      image: "/assets/svg/postman.png",
-      desc: "Testing",
-      key: "p",
-    },
-    {
-      title: "Motion",
-      image: "../assets/svg/framer-motion.svg",
-      desc: "Animation",
-      key: "o",
-    },
-    {
-      title: "Git",
-      image: "../assets/svg/github-fill.svg",
-      desc: "Versioning",
-      key: "g",
-    },
-    {
-      title: "Figma",
-      image: "../assets/svg/figma.svg",
-      desc: "Design",
-      key: "f",
-    },
-  ],
-};
-
 const Experience = [
   {
     id: "exp-1",
@@ -262,4 +185,4 @@ const Experience = [
 ];
 
 
-export { MyData, NavLinks, HomeLink, SectionLinks, TechStack, MyGames, Stack, Experience };
+export { MyData, NavLinks, HomeLink, SectionLinks, TechStack, MyGames, Experience };
