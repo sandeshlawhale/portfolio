@@ -5,14 +5,19 @@ import { createPortal } from "react-dom";
 import { BASE, CityDrawing, MY_WINDOW, W, WIN_H, WIN_W } from "./skyline-city";
 
 /**
+ * NOT USED FOR NOW: kept for later. To bring it back, have night-skyline.tsx load it with
+ * next/dynamic on a knock on "my desk", passing its skyline <svg> as `anchor` (see this file's
+ * history, commit "knocking on my desk window zooms into it").
+ *
  * Easter egg, the second half of knocking on "my desk": the camera dives into the window.
  *
  * A full-screen copy of the city starts exactly over the footer skyline (which hides meanwhile),
  * then its viewBox closes in on my window until the window fills most of the screen. The layer sits
  * behind the page (z-index -1, with the body's background cleared while it plays), so the zoom
  * passes behind every heading and link instead of being cut off at the skyline's edges. Inside the
- * window, at its real size: a stick-figure silhouette standing at a desk, bent over a laptop,
- * struggling with something. Then the camera pulls back out.
+ * window, at its real size: on my night shift, a stick-figure silhouette standing at a desk, bent
+ * over a laptop, struggling with something; the rest of the day, the lights are off and the room
+ * is empty but for the laptop, its screen still glowing. Then the camera pulls back out.
  *
  * Everything moves in one requestAnimationFrame loop that writes SVG attributes directly.
  */
@@ -122,12 +127,12 @@ export default function DeskZoom({
   ready: boolean;
   night: boolean;
   share: number;
-  lit: boolean; // was my desk light on? If not, it flicks on as the camera arrives
+  lit: boolean; // my night shift: the lamp on and me at the desk. Otherwise an empty, dark room
   onDone: () => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const scene = useRef<SVGGElement>(null);
-  const room = useRef<SVGRectElement>(null);
+  const glow = useRef<SVGEllipseElement>(null);
   const body = useRef<SVGPathElement>(null);
   const head = useRef<SVGCircleElement>(null);
   const done = useRef(onDone);
@@ -138,13 +143,11 @@ export default function DeskZoom({
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const root = document.documentElement;
-    root.dataset.deskZoom = ""; // clears the body's background, so this layer shows behind the page
     const cx = MY_WINDOW.x + WIN_W / 2;
     const cy = MY_WINDOW.y + WIN_H / 2;
     const start = performance.now();
     let raf = 0;
     let s1 = 0; // the zoomed-in scale, set on the first frame
-    const sky = anchor.current;
 
     const frame = (now: number) => {
       const t = now - start;
@@ -169,19 +172,18 @@ export default function DeskZoom({
       // As big as FILL allows while the whole window stays on screen where it is
       if (!s1) s1 = Math.max(s0, Math.min((vh * FILL) / WIN_H, (2 * Math.min(py, vh - py) * 0.94) / WIN_H, (2 * Math.min(px, vw - px) * 0.94) / WIN_W));
       const s = s0 * Math.pow(s1 / s0, z);
-      if (sky) sky.style.opacity = "0"; // this layer stands in for the footer skyline meanwhile
+      // From the first frame, lined up: this layer stands in for the footer skyline (hidden by
+      // globals.css), and the body's background steps aside so the layer shows behind the page
+      root.dataset.deskZoom = "";
       el.style.width = `${vw}px`;
       el.style.height = `${vh}px`;
       el.setAttribute("viewBox", `${cx - px / s} ${cy - py / s} ${vw / s} ${vh / s}`);
       // Reduced motion: no dive, the zoomed view fades in and out instead
       el.style.opacity = reduce ? String(Math.min(1, t / 300, (TOTAL - t) / 300)) : "1";
 
-      // The room comes into view as the window grows; an unlit one flickers on as the camera arrives
+      // The room comes into view as the window grows; off shift, the laptop's screen breathes softly
       if (scene.current) scene.current.style.opacity = String(Math.min(1, Math.max(0, (z - 0.2) / 0.35)));
-      if (room.current) {
-        const k = Math.floor((t - (ZOOM_IN - 500)) / 90);
-        room.current.style.opacity = String(lit ? 1 : k < 0 ? 0.08 : k < 5 ? [1, 0.1, 0.8, 0.2, 1][k] : 1);
-      }
+      glow.current?.style.setProperty("opacity", String(0.8 + Math.sin(t * 0.0025) * 0.15));
 
       const fig = figureAt(t, reduce);
       body.current?.setAttribute("d", fig.d);
@@ -194,7 +196,6 @@ export default function DeskZoom({
     return () => {
       cancelAnimationFrame(raf);
       delete root.dataset.deskZoom;
-      if (sky) sky.style.opacity = "";
     };
   }, [anchor, lit]);
 
@@ -208,6 +209,11 @@ export default function DeskZoom({
       viewBox={`0 0 ${W} ${BASE}`}
     >
       <defs>
+        <radialGradient id="desk-screen">
+          <stop offset="0" stopColor="#cfe0ff" stopOpacity={0.95} />
+          <stop offset="0.4" stopColor="#8fb0e8" stopOpacity={0.4} />
+          <stop offset="1" stopColor="#7f9fd8" stopOpacity={0} />
+        </radialGradient>
         <clipPath id="desk-window">
           <rect x={VIEW.x} y={VIEW.y} width={VIEW.w} height={VIEW.h} />
         </clipPath>
@@ -224,8 +230,10 @@ export default function DeskZoom({
             clipPath="url(#desk-window)"
             style={{ opacity: 0 }}
           >
-            {/* lamplight, a blind rolled halfway up, a lamp hanging over the desk, a note on the wall */}
-            <rect ref={room} x={0} y={0} width={160} height={220} fill={ROOM} />
+            {/* lamplight, a blind rolled halfway up, a lamp hanging over the desk, a note on the wall;
+                off shift the lamp is off, and the room is barely there */}
+            <g opacity={lit ? 1 : 0.1}>
+            <rect x={0} y={0} width={160} height={220} fill={ROOM} />
             <g stroke="#d98a3c" strokeWidth={1} opacity={0.5}>
               {Array.from({ length: 4 }, (_, i) => (
                 <path key={i} d={`M0 ${16 + i * 6} L160 ${16 + i * 6}`} />
@@ -239,14 +247,22 @@ export default function DeskZoom({
               <path d="M132 12 L132 44" strokeWidth={1.5} fill="none" />
               <path d="M123 54 L127 44 L137 44 L141 54 Z" strokeWidth={1.5} />
             </g>
+            </g>
+            {/* off shift: the laptop left open, its screen's light on the wall behind the desk */}
+            {!lit && <ellipse ref={glow} cx={130} cy={112} rx={44} ry={34} fill="url(#desk-screen)" />}
             <g fill={INK} stroke={INK} strokeLinecap="round" strokeLinejoin="round">
               {/* the desk, on the right, and the laptop on it, screen towards him */}
               <path d={`M88 131 L158 131 M95 131 L95 ${FLOOR} M151 131 L151 ${FLOOR}`} strokeWidth={5} fill="none" />
               <path d="M101 127.5 L135 127.5" strokeWidth={4} fill="none" />
               <path d="M134 127 L145 98" strokeWidth={4.5} fill="none" />
+              {!lit && <path d="M131.6 125.5 L142.4 97.5" stroke="#e4eeff" strokeWidth={1.4} fill="none" />}
               {/* him: a stick figure with a round head */}
-              <path ref={body} d="" strokeWidth={6.5} fill="none" />
-              <circle ref={head} cx={96} cy={70} r={12.5} stroke="none" />
+              {lit && (
+                <>
+                  <path ref={body} d="" strokeWidth={6.5} fill="none" />
+                  <circle ref={head} cx={96} cy={70} r={12.5} stroke="none" />
+                </>
+              )}
             </g>
             {/* from outside: a faint reflection on the glass, then the frame and the sill */}
             <path d="M58 150 L96 12 M66 150 L104 12" stroke="#fff" strokeWidth={5} opacity={0.07} />

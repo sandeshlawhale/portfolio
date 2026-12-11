@@ -1,12 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from "react";
 import { BASE, CityDrawing, MY_WINDOW, NIGHT_END, NIGHT_START, W, WIN_H, WIN_W } from "./skyline-city";
-import dynamic from "next/dynamic";
-
-// Loaded on the first knock, not with the page; the KNOCK KNOCK plays while it arrives
-const DeskZoom = dynamic(() => import("./desk-zoom"), { ssr: false });
 
 /**
  * A line-drawn skyline whose windows light up with the time of day in Nagpur.
@@ -14,12 +9,8 @@ const DeskZoom = dynamic(() => import("./desk-zoom"), { ssr: false });
  * window, "my desk", is lit during the night shift. The ground is the footer's divider line,
  * so the drawing has no base line of its own.
  *
- * Easter egg: knock on "my desk" (click the window or its label). A comic KNOCK KNOCK, then the
- * camera dives into the window, behind the page's text, to watch me struggling with something at
- * my desk, and pulls back out (desk-zoom.tsx).
+ * (desk-zoom.tsx, a zoom into "my desk" played on a knock, is kept but not used for now.)
  */
-
-const KNOCK_MS = 450; // the KNOCK KNOCK, before the camera moves
 
 /** Share of the city's windows lit at a given hour (IST), eased between a few points of a day. */
 function litShare(h: number) {
@@ -56,11 +47,6 @@ function caption(m: number) {
 export default function NightSkyline({ className = "" }: { className?: string }) {
   // Unknown until the browser knows the time: the server draws the city with every light off
   const [minutes, setMinutes] = useState<number | null>(null);
-  const [knocking, setKnocking] = useState(0); // non-zero while the KNOCK KNOCK shows; a new value replays it
-  const [zooming, setZooming] = useState(false);
-  const busy = useRef(false);
-  const svg = useRef<SVGSVGElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     setMinutes(istMinutes());
@@ -68,29 +54,14 @@ export default function NightSkyline({ className = "" }: { className?: string })
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-
   const ready = minutes !== null;
   const h = minutes === null ? 12 : minutes / 60;
   const share = minutes === null ? 0 : litShare(h);
   const night = ready && (h >= 18.5 || h < 6);
   const myDesk = ready && (h >= NIGHT_START || h < NIGHT_END);
 
-  const knock = () => {
-    if (busy.current || !ready) return; // let the scene play out
-    busy.current = true;
-    void import("./desk-zoom");
-    setKnocking(Date.now());
-    timer.current = setTimeout(() => {
-      setKnocking(0);
-      setZooming(true);
-    }, KNOCK_MS);
-  };
-
-  const cx = MY_WINDOW.x + WIN_W / 2;
-  const cy = MY_WINDOW.y + WIN_H / 2;
-  const labelX = cx;
-  const labelY = cy;
+  const labelX = MY_WINDOW.x + WIN_W / 2;
+  const labelY = MY_WINDOW.y + WIN_H / 2;
 
   return (
     <figure className={className}>
@@ -98,12 +69,7 @@ export default function NightSkyline({ className = "" }: { className?: string })
         {minutes === null ? "" : caption(minutes)}
       </figcaption>
       <div className="relative">
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${W} ${BASE}`}
-          className="block w-full overflow-visible text-ink"
-          aria-hidden
-        >
+        <svg viewBox={`0 0 ${W} ${BASE}`} data-skyline className="block w-full overflow-visible text-ink" aria-hidden>
           <CityDrawing ready={ready} night={night} share={share} myDesk={myDesk} />
           {/* "my desk": a dashed pointer here, the words in HTML below so they keep a readable size */}
           <g className="text-signal transition-opacity duration-700" opacity={myDesk ? 1 : 0.35}>
@@ -119,59 +85,14 @@ export default function NightSkyline({ className = "" }: { className?: string })
         </svg>
         <span
           aria-hidden
-          onClick={knock}
-          className={`absolute -translate-y-full cursor-pointer whitespace-nowrap pb-0.5 font-mono text-[11px] text-signal transition-opacity duration-300 ${
-            zooming ? "opacity-0" : myDesk ? "opacity-100" : "opacity-35"
+          className={`absolute -translate-y-full whitespace-nowrap pb-0.5 font-mono text-[11px] text-signal transition-opacity duration-700 ${
+            myDesk ? "opacity-100" : "opacity-35"
           }`}
           style={{ left: `${((labelX + 31) / W) * 100}%`, top: `${((labelY - 21) / BASE) * 100}%` }}
         >
           my desk
         </span>
-        {/* The window is a few pixels across, so the button around it is the size of a fingertip */}
-        <button
-          type="button"
-          onClick={knock}
-          aria-label={myDesk ? "Knock on my desk window" : "Knock on my desk window (the light's off)"}
-          className="absolute size-8 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full outline-offset-0 focus-visible:outline-2 focus-visible:outline-signal"
-          style={{ left: `${(cx / W) * 100}%`, top: `${(cy / BASE) * 100}%` }}
-        />
-        {/* KNOCK KNOCK, comic style, off the side of the window */}
-        <AnimatePresence>
-          {knocking > 0 && (
-            <motion.div
-              key={knocking}
-              aria-hidden
-              className="pointer-events-none absolute z-10 flex -translate-x-full -translate-y-full flex-col items-end gap-0.5 pr-3 font-display-condensed text-[15px] font-extrabold uppercase leading-none tracking-wide text-signal"
-              style={{ left: `${(cx / W) * 100}%`, top: `${(MY_WINDOW.y / BASE) * 100}%` }}
-              exit={{ opacity: 0, transition: { duration: 0.15 } }}
-            >
-              {["knock", "knock!"].map((word, i) => (
-                <motion.span
-                  key={i}
-                  initial={{ scale: 0, rotate: i ? 12 : -12, opacity: 0 }}
-                  animate={{ scale: [0, 1.35, 1], rotate: i ? [12, -6, 4] : [-12, 6, -4], opacity: 1, x: [0, i ? 3 : -3, 0] }}
-                  transition={{ duration: 0.3, delay: i * 0.18 }}
-                >
-                  {word}
-                </motion.span>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
-      {zooming && (
-        <DeskZoom
-          anchor={svg}
-          ready={ready}
-          night={night}
-          share={share}
-          lit={myDesk}
-          onDone={() => {
-            setZooming(false);
-            busy.current = false;
-          }}
-        />
-      )}
     </figure>
   );
 }

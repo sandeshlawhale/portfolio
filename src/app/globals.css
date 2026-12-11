@@ -425,9 +425,13 @@ body::after {
 }
 
 /* Easter egg (knock on "my desk"): the zoom layer sits behind the page, so the body's own
-   background steps aside while it plays (the html behind it is the same colour) */
+   background steps aside while it plays (the html behind it is the same colour), and the footer
+   skyline hides, since the zooming copy stands in for it */
 html[data-desk-zoom] body {
   background-color: transparent;
+}
+html[data-desk-zoom] svg[data-skyline] {
+  opacity: 0;
 }
 
 /* Easter egg (Konami code): the site on a CRT monitor. Scanlines and a vignette in a layer above
