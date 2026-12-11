@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { markFound } from "./found";
+import ArcadeHud, { lastArcadeGame } from "./arcade-hud";
 
 /**
  * Easter egg: ↑ ↑ ↓ ↓ ← → ← → B A replays the boot log in turbo (with a few lies in it), then
  * puts the site on a CRT monitor: scanlines, a vignette and a bit of colour fringing. The code
  * again switches it off the way an old TV does (the picture collapses to a line, then a dot)
- * and reboots in "boring mode". A reload switches it off too.
+ * and reboots in "boring mode". A reload switches it off too. While it's on, an arcade HUD keeps
+ * score (arcade-hud.tsx); switching off is game over.
  */
 
 const CODE = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
@@ -50,6 +52,7 @@ export default function Konami() {
   const [boot, setBoot] = useState<Mode | null>(null);
   const [collapsing, setCollapsing] = useState(false);
   const [lineCount, setLineCount] = useState(0);
+  const [crt, setCrtState] = useState(false); // drives the arcade HUD
   const counter = useRef<HTMLSpanElement>(null);
   const busy = useRef(false);
 
@@ -61,7 +64,12 @@ export default function Konami() {
         action: { label: "Switch off", onClick: switchOff },
       });
     } else {
-      toast("CRT off. Welcome back to the present.");
+      const game = lastArcadeGame();
+      toast(`GAME OVER · score ${game.score.toLocaleString("en-IN")}`, {
+        description: game.newHi
+          ? `New high score! It's saved here for next time.`
+          : `High score ${game.hi.toLocaleString("en-IN")}. CRT off, welcome back to the present.`,
+      });
     }
   }, []);
 
@@ -71,6 +79,7 @@ export default function Konami() {
     const mode: Mode = crtIsOn() ? "off" : "on";
     if (reducedMotion()) {
       setCrt(mode === "on");
+      setCrtState(mode === "on");
       announce(mode === "on", flip);
       return;
     }
@@ -123,6 +132,7 @@ export default function Konami() {
       if (n !== shown) setLineCount((shown = n));
       if (t >= DURATION + 350) {
         setCrt(boot === "on");
+        setCrtState(boot === "on");
         setBoot(null);
         setLineCount(0);
         busy.current = false;
@@ -135,6 +145,7 @@ export default function Konami() {
 
   return (
     <>
+      {crt && <ArcadeHud />}
       {/* Old-TV switch-off: the picture squeezes to a bright line, the line to a dot, the dot fades */}
       <AnimatePresence>
         {collapsing && (

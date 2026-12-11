@@ -453,6 +453,13 @@ html[data-crt]::after {
     radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.5) 100%);
   animation: crt-flicker 0.12s steps(2) infinite, crt-on 0.5s ease-out;
 }
+/* the arcade HUD takes the top strip; the top bar steps down under it */
+html[data-crt] [data-topbar] {
+  top: 1.75rem;
+}
+@keyframes arcade-blink {
+  50% { opacity: 0; }
+}
 html[data-crt] body {
   text-shadow: 0.7px 0 rgb(255 40 90 / 0.4), -0.7px 0 rgb(0 210 255 / 0.4);
 }

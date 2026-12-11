@@ -46,7 +46,7 @@ const TopBar = () => {
   const isCurrent = (page?: string) => !!page && (pathname === page || pathname.startsWith(`${page}/`));
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 px-gutter py-[18px] text-white mix-blend-difference">
+    <header data-topbar className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 px-gutter py-[18px] text-white mix-blend-difference">
       {/* On the home page the mark glides back up to the hero; elsewhere it goes home */}
       <Link
         href={onHome ? "#top" : "/"}
