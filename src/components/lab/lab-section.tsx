@@ -3,15 +3,13 @@ import SectionHead from "@/components/home/section-head";
 import LabLeetCode from "./lab-leetcode";
 import { LabCopy } from "./lab-card";
 import LabEggs from "./lab-eggs";
+import LabNotes from "./lab-notes";
 
 const PROMPT = "sandesh@portfolio:~$";
 const LS = ["fithub", "smartinvoice", "interview-prep", "walllist", "trueno-wheels"];
 
-/** Cards that are on their way: shown now so the Lab has room for them, linked once they ship. */
-const SOON = [
-  { tag: "Coming soon", title: "Sketchbook", text: "Pages from my sketchbook. The hand behind the code." },
-  { tag: "Coming soon", title: "Notes", text: "Short write-ups on what I learn building with LLMs." },
-];
+/** A card that is on its way: shown now so the Lab has room for it, linked once it ships. */
+const SOON = { tag: "Coming soon", title: "Sketchbook", text: "Pages from my sketchbook. The hand behind the code." };
 
 /**
  * Side projects and the site's hidden bits, as a 12-column bento: two wide-and-narrow rows.
@@ -51,21 +49,20 @@ export default function LabSection() {
           <LabLeetCode />
         </div>
 
-        {/* The easter egg tracker sits between the two cards still on their way */}
-        {[SOON[0], "eggs" as const, SOON[1]].map((card) =>
-          card === "eggs" ? (
-            <div key="eggs" className="md:col-span-4">
-              <LabEggs />
-            </div>
-          ) : (
-            <div key={card.title} className="md:col-span-4">
-              <div className="lab-card">
-                <span className="label-mono text-mutedText">{card.tag}</span>
-                <LabCopy title={card.title} text={card.text} />
-              </div>
-            </div>
-          )
-        )}
+        <div className="md:col-span-4">
+          <div className="lab-card">
+            <span className="label-mono text-mutedText">{SOON.tag}</span>
+            <LabCopy title={SOON.title} text={SOON.text} />
+          </div>
+        </div>
+
+        <div className="md:col-span-4">
+          <LabEggs />
+        </div>
+
+        <div className="md:col-span-4">
+          <LabNotes />
+        </div>
       </div>
     </section>
   );
