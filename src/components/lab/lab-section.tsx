@@ -4,12 +4,11 @@ import LabLeetCode from "./lab-leetcode";
 import { LabCopy } from "./lab-card";
 import LabEggs from "./lab-eggs";
 import LabNotes from "./lab-notes";
+import DashGame from "./dash-game/dash-game";
 
 const PROMPT = "sandesh@portfolio:~$";
 const LS = ["fithub", "smartinvoice", "interview-prep", "walllist", "trueno-wheels"];
 
-/** A card that is on its way: shown now so the Lab has room for it, linked once it ships. */
-const SOON = { tag: "Coming soon", title: "Sketchbook", text: "Pages from my sketchbook. The hand behind the code." };
 
 /**
  * Side projects and the site's hidden bits, as a 12-column bento: two wide-and-narrow rows.
@@ -50,10 +49,7 @@ export default function LabSection() {
         </div>
 
         <div className="md:col-span-4">
-          <div className="lab-card">
-            <span className="label-mono text-mutedText">{SOON.tag}</span>
-            <LabCopy title={SOON.title} text={SOON.text} />
-          </div>
+          <DashGame />
         </div>
 
         <div className="md:col-span-4">
