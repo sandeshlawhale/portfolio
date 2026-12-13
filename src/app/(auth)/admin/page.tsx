@@ -20,6 +20,7 @@ type AnalyticsResponse = {
     interactions: CountById[];
     devices: CountById[];
     timeSeries: TimeSeriesItem[];
+    uniqueVisitors?: number;
 };
 
 type WorkItem = { _id: string; role: string; status: string; company: { name: string }; updatedAt?: string; createdAt?: string };
@@ -171,7 +172,7 @@ export default function AdminPage() {
     }, [projects]);
 
     const tiles = [
-        { label: "Views", value: totalViews, note: `Last ${days} days`, href: undefined, loading: statsLoading },
+        { label: "Views", value: totalViews, note: `${plural(stats?.uniqueVisitors ?? 0, "visitor")}, last ${days} days`, href: undefined, loading: statsLoading },
         { label: "Projects", value: projects.length, note: drafts ? `${plural(drafts, "draft")} hidden` : "All published", href: "/admin/projects", loading: !content },
         { label: "Work", value: works.length, note: current ? `${current} current` : "None current", href: "/admin/work", loading: !content },
         { label: "Reviews", value: reviews.length, note: pending ? `${pending} waiting` : "All approved", href: "/admin/testimonials", loading: !content },

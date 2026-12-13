@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { trackEvent, getDeviceType } from "@/utils/api/analytics";
+import { trackEvent, getDeviceType, getVisitorId } from "@/utils/api/analytics";
 import { getBaseUrl } from "@/utils/api/baseUrl";
 
 export default function AnalyticsTracker() {
@@ -25,6 +25,7 @@ export default function AnalyticsTracker() {
                 category,
                 subCategory,
                 duration,
+                visitorId: getVisitorId(),
                 metadata: { device: getDeviceType() }
             };
 
