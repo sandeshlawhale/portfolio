@@ -66,6 +66,14 @@ export async function GET(req: NextRequest) {
             { $group: { _id: "$category", avgDuration: { $avg: "$duration" } } },
         ]);
 
+        // 6. Unique visitors: distinct browser ids. Events from before ids were added have none.
+        const uniqueVisitorRows = await Analytics.aggregate([
+            { $match: { timestamp: { $gte: startDate }, visitorId: { $type: "string" } } },
+            { $group: { _id: "$visitorId" } },
+            { $count: "count" },
+        ]);
+        const uniqueVisitors = uniqueVisitorRows[0]?.count ?? 0;
+
         return NextResponse.json({
             success: true,
             result: {
@@ -74,6 +82,7 @@ export async function GET(req: NextRequest) {
                 devices,
                 timeSeries,
                 avgTime,
+                uniqueVisitors,
             },
         });
     } catch (error: unknown) {

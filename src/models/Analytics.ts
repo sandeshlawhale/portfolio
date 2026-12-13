@@ -11,6 +11,7 @@ export interface IAnalytics extends Document {
         os?: string;
     };
     duration: number;
+    visitorId?: string;
     timestamp: Date;
     createdAt: Date;
     updatedAt: Date;
@@ -45,6 +46,9 @@ const AnalyticsSchema: Schema = new Schema(
             type: Number,
             default: 0,
         },
+        visitorId: {
+            type: String,
+        },
         timestamp: {
             type: Date,
             default: Date.now,
@@ -55,6 +59,7 @@ const AnalyticsSchema: Schema = new Schema(
 
 AnalyticsSchema.index({ timestamp: -1 });
 AnalyticsSchema.index({ type: 1, category: 1 });
+AnalyticsSchema.index({ timestamp: -1, visitorId: 1 });
 
 const Analytics =
     mongoose.models.Analytics ||

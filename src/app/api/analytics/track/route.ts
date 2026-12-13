@@ -15,6 +15,8 @@ const MAX_DURATION_SECONDS = 24 * 60 * 60;
 const NAME = /^[a-z0-9_-]{1,50}$/;
 // Project slugs or ids
 const SUB_CATEGORY = /^[A-Za-z0-9_-]{1,100}$/;
+// Random id from the visitor's browser (a UUID, or a shorter fallback)
+const VISITOR_ID = /^[A-Za-z0-9-]{8,64}$/;
 const TYPES = new Set(["view", "interaction"]);
 const DEVICES = new Set(["desktop", "tablet", "mobile"]);
 
@@ -50,6 +52,7 @@ type CleanEvent = {
     event?: string;
     metadata: { device?: string; browser?: string; os?: string };
     duration: number;
+    visitorId?: string;
 };
 
 /** Returns the event with only the allowed fields, or null if anything is malformed. */
@@ -62,7 +65,8 @@ function parseEvent(body: unknown): CleanEvent | null {
 
     const subCategory = optionalString(b.subCategory, SUB_CATEGORY);
     const event = optionalString(b.event, NAME);
-    if (subCategory === null || event === null) return null;
+    const visitorId = optionalString(b.visitorId, VISITOR_ID);
+    if (subCategory === null || event === null || visitorId === null) return null;
 
     let duration = 0;
     if (b.duration !== undefined && b.duration !== null) {
@@ -90,6 +94,7 @@ function parseEvent(body: unknown): CleanEvent | null {
         event,
         metadata,
         duration,
+        visitorId,
     };
 }
 
